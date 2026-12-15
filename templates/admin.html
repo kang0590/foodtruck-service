@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>푸드트럭 | 운영자 관리</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body class="admin-page">
+
+    <header class="admin-header">
+        <div>
+            <h1>🚚 FOOD TRUCK</h1>
+            <p>운영자 관리 시스템</p>
+        </div>
+
+        <div class="admin-header-right">
+            <span id="currentTime"></span>
+            <button class="refresh-btn" onclick="loadAdminData()">
+                ↻ 새로고침
+            </button>
+        </div>
+    </header>
+
+    <main class="admin-container">
+
+        <!-- 주문 현황 -->
+        <section class="dashboard">
+
+            <div class="stat-card stat-total">
+                <span>오늘 총 주문</span>
+                <strong id="totalOrders">0건</strong>
+            </div>
+
+            <div class="stat-card stat-waiting">
+                <span>접수</span>
+                <strong id="waitingOrders">0건</strong>
+            </div>
+
+            <div class="stat-card stat-cooking">
+                <span>조리 중</span>
+                <strong id="cookingOrders">0건</strong>
+            </div>
+
+            <div class="stat-card stat-complete">
+                <span>완료</span>
+                <strong id="completedOrders">0건</strong>
+            </div>
+
+        </section>
+
+        <!-- 관리 메뉴 -->
+        <nav class="admin-nav">
+
+            <button class="admin-tab active"
+                    onclick="showAdminTab('orders', this)">
+                주문 관리
+            </button>
+
+            <button class="admin-tab"
+                    onclick="showAdminTab('offline', this)">
+                현장 주문
+            </button>
+
+            <button class="admin-tab"
+                    onclick="showAdminTab('menus', this)">
+                메뉴 관리
+            </button>
+
+            <button class="admin-tab"
+                    onclick="showAdminTab('history', this)">
+                주문 내역
+            </button>
+
+        </nav>
+
+        <!-- 통합 주문 관리 -->
+        <section id="ordersSection" class="admin-panel">
+
+            <div class="panel-header">
+                <div>
+                    <h2>실시간 주문 관리</h2>
+                    <p>현장 주문과 모바일 주문을 접수 순서대로 표시합니다.</p>
+                </div>
+
+                <span class="live-badge">● LIVE</span>
+            </div>
+
+            <div id="orderList" class="admin-order-list">
+                <p class="empty-message">접수된 주문이 없습니다.</p>
+            </div>
+
+        </section>
+
+        <!-- 현장 주문 -->
+        <section id="offlineSection" class="admin-panel" hidden>
+
+            <div class="panel-header">
+                <div>
+                    <h2>현장 주문 등록</h2>
+                    <p>손님에게 직접 받은 주문을 등록합니다.</p>
+                </div>
+            </div>
+
+            <div class="offline-layout">
+
+                <div id="offlineMenuList" class="menu-list"></div>
+
+                <div class="cart-box">
+
+                    <h2>🛒 현장 주문 내역</h2>
+
+                    <div id="offlineCartList">
+                        <p class="empty-message">
+                            선택한 메뉴가 없습니다.
+                        </p>
+                    </div>
+
+                    <div class="cart-total">
+                        <span>총 주문 금액</span>
+                        <strong id="offlineTotalPrice">0원</strong>
+                    </div>
+
+                    <button id="offlineOrderBtn"
+                            class="primary-btn full-btn"
+                            onclick="submitOfflineOrder()"
+                            disabled>
+                        현장 주문 등록
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- 메뉴 및 품절 관리 -->
+        <section id="menusSection" class="admin-panel" hidden>
+
+            <div class="panel-header">
+                <div>
+                    <h2>메뉴 관리</h2>
+                    <p>재료 소진 시 품절로 변경해주세요.</p>
+                </div>
+            </div>
+
+            <div id="adminMenuList" class="admin-menu-list"></div>
+
+        </section>
+
+        <!-- 주문 내역 조회 -->
+        <section id="historySection" class="admin-panel" hidden>
+
+            <div class="panel-header">
+                <div>
+                    <h2>주문 내역 조회</h2>
+                    <p>날짜별 주문 내역과 최종 상태를 확인합니다.</p>
+                </div>
+            </div>
+
+            <div class="history-search">
+
+                <input type="date"
+                       id="historyDate"
+                       aria-label="조회 날짜">
+
+                <button class="primary-btn"
+                        onclick="loadHistory()">
+                    조회하기
+                </button>
+
+            </div>
+
+            <div class="history-summary">
+                <div>
+                    <span>주문 건수</span>
+                    <strong id="historyCount">0건</strong>
+                </div>
+
+                <div>
+                    <span>총 주문 금액</span>
+                    <strong id="historyTotal">0원</strong>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>주문번호</th>
+                            <th>주문시간</th>
+                            <th>주문경로</th>
+                            <th>주문메뉴</th>
+                            <th>금액</th>
+                            <th>최종상태</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyTable"></tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <script src="/static/admin.js"></script>
+
+</body>
+</html>

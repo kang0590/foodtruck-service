@@ -1,21 +1,38 @@
-/* =========================
-   공통 설정
-========================= */
+/* ======================================
+   기본 색상 설정
+====================================== */
 
 :root {
     --primary: #ff6b2c;
-    --primary-dark: #eb5519;
-    --navy: #182235;
+    --primary-dark: #e94d12;
+    --primary-light: #fff1e9;
+
+    --navy: #172337;
+    --navy-light: #273952;
+
     --background: #f5f6f8;
     --white: #ffffff;
+
     --text: #202938;
-    --gray: #6b7280;
+    --gray: #667085;
     --border: #e5e7eb;
-    --green: #16a34a;
-    --blue: #2563eb;
+
+    --green: #15803d;
+    --green-light: #dcfce7;
+
     --red: #dc2626;
-    --shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+    --red-light: #fee2e2;
+
+    --blue: #2563eb;
+    --blue-light: #dbeafe;
+
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
 }
+
+
+/* ======================================
+   공통 설정
+====================================== */
 
 * {
     margin: 0;
@@ -28,15 +45,22 @@
 }
 
 body {
-    font-family: "Pretendard", "Apple SD Gothic Neo",
-                 "Malgun Gothic", sans-serif;
+    font-family:
+        "Pretendard",
+        "Apple SD Gothic Neo",
+        "Malgun Gothic",
+        sans-serif;
+
     background: var(--background);
     color: var(--text);
     line-height: 1.6;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
 }
 
 button,
-input {
+input,
+select {
     font: inherit;
 }
 
@@ -45,47 +69,62 @@ button {
     cursor: pointer;
     font-weight: 700;
     transition: background 0.2s, transform 0.2s;
+    touch-action: manipulation;
 }
 
 button:active:not(:disabled) {
     transform: scale(0.97);
 }
 
-button:disabled {
-    background: #d1d5db;
-    color: #6b7280;
-    cursor: not-allowed;
-}
-
 button:focus-visible,
-input:focus-visible {
-    outline: 3px solid #ffad85;
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #ffb38c;
     outline-offset: 3px;
 }
 
-input {
-    padding: 13px 16px;
+input,
+select {
+    min-width: 0;
+    padding: 13px 15px;
     border: 1px solid var(--border);
     border-radius: 12px;
     background: white;
-    min-width: 0;
+    color: var(--text);
+}
+
+h1,
+h2,
+h3 {
+    letter-spacing: -0.6px;
 }
 
 h2 {
     font-size: 21px;
-    letter-spacing: -0.5px;
+}
+
+h3 {
+    font-size: 17px;
 }
 
 .primary-btn {
-    background: var(--primary);
-    color: white;
     padding: 13px 22px;
     border-radius: 12px;
+    color: white;
+    background: var(--primary);
     white-space: nowrap;
 }
 
 .primary-btn:hover:not(:disabled) {
     background: var(--primary-dark);
+}
+
+.secondary-btn {
+    background: white;
+    color: var(--navy);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
 }
 
 .full-btn {
@@ -96,100 +135,163 @@ h2 {
 
 .empty-message,
 .loading {
-    text-align: center;
-    color: var(--gray);
     padding: 35px 10px;
+    color: var(--gray);
+    text-align: center;
     font-size: 14px;
 }
 
 
-/* =========================
+/* ======================================
    손님 화면 헤더
-========================= */
+====================================== */
 
 .customer-page {
-    padding-bottom: 130px;
+    padding-bottom: 135px;
 }
 
 .customer-header {
     background: white;
     text-align: center;
-    padding: 26px 16px;
+    padding: 26px 18px;
 }
 
 .logo {
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 900;
     color: var(--primary);
     letter-spacing: -1px;
 }
 
 .customer-header p {
-    font-size: 13px;
     color: var(--gray);
+    font-size: 13px;
     margin-top: 5px;
 }
 
 .customer-nav {
-    display: flex;
-    background: white;
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    background: white;
     border-bottom: 1px solid var(--border);
 }
 
 .tab-btn {
     flex: 1;
-    padding: 16px;
+    max-width: 340px;
     background: white;
     color: var(--gray);
+    padding: 16px 10px;
     border-bottom: 3px solid transparent;
 }
 
 .tab-btn.active {
-    color: var(--primary);
+    color: var(--primary-dark);
     border-bottom-color: var(--primary);
 }
 
 .customer-container {
     max-width: 680px;
     margin: 0 auto;
-    padding: 20px;
+    padding: 22px;
 }
 
 
-/* =========================
+/* ======================================
    메인 배너
-========================= */
+====================================== */
 
 .welcome-banner {
     position: relative;
     overflow: hidden;
-    padding: 28px 22px;
-    padding-right: 90px;
-    border-radius: 22px;
-    background: linear-gradient(120deg, #ff6928, #ff9149);
+    padding: 30px 24px;
+    padding-right: 100px;
+    border-radius: 23px;
+    background: linear-gradient(120deg, #f45b1a, #ff8b42);
     color: white;
-    margin-bottom: 28px;
+    margin-bottom: 20px;
 }
 
 .welcome-banner h2 {
-    font-size: 23px;
-    margin-bottom: 6px;
+    font-size: 24px;
+    margin-bottom: 7px;
 }
 
 .welcome-banner p {
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .banner-icon {
     position: absolute;
-    right: 15px;
     top: 50%;
+    right: 20px;
     transform: translateY(-50%) rotate(-12deg);
     font-size: 65px;
 }
+
+.closed-banner {
+    background: linear-gradient(
+        120deg,
+        #263449,
+        #4b5d78
+    );
+}
+
+
+/* ======================================
+   이용 방법
+====================================== */
+
+.service-guide {
+    background: white;
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 26px;
+    box-shadow: var(--shadow);
+}
+
+.service-guide h3 {
+    font-size: 16px;
+    margin-bottom: 17px;
+}
+
+.guide-steps {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+}
+
+.guide-step {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+}
+
+.guide-step span {
+    display: block;
+    font-size: 27px;
+    margin-bottom: 5px;
+}
+
+.guide-step strong {
+    font-size: 12px;
+    color: var(--navy);
+}
+
+.guide-arrow {
+    color: #aeb7c4;
+    font-size: 24px;
+    margin-bottom: 18px;
+}
+
+
+/* ======================================
+   메뉴판
+====================================== */
 
 .section-title {
     display: flex;
@@ -199,14 +301,9 @@ h2 {
 }
 
 .section-title span {
-    color: var(--gray);
     font-size: 14px;
+    color: var(--gray);
 }
-
-
-/* =========================
-   메뉴 카드
-========================= */
 
 .menu-list {
     display: flex;
@@ -215,30 +312,32 @@ h2 {
 }
 
 .menu-card {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 16px;
     background: white;
-    border-radius: 18px;
     padding: 18px;
-    box-shadow: var(--shadow);
+    border-radius: 18px;
     border: 1px solid transparent;
+    box-shadow: var(--shadow);
 }
 
 .menu-card:hover {
-    border-color: #ffd5bf;
+    border-color: #ffd1b8;
 }
 
 .menu-icon {
-    width: 82px;
-    height: 82px;
+    width: 84px;
+    height: 84px;
+    border-radius: 18px;
+    background: var(--primary-light);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fff3eb;
-    border-radius: 16px;
-    font-size: 44px;
+    font-size: 43px;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 .menu-info {
@@ -248,7 +347,7 @@ h2 {
 
 .menu-info h3 {
     font-size: 17px;
-    margin-bottom: 4px;
+    margin-bottom: 5px;
 }
 
 .menu-info p {
@@ -258,10 +357,15 @@ h2 {
 }
 
 .menu-price {
-    font-size: 18px;
     font-weight: 800;
-    color: var(--primary);
+    font-size: 18px;
+    color: var(--primary-dark);
 }
+
+
+/* ======================================
+   품절 및 영업 종료
+====================================== */
 
 .menu-card.sold-out {
     background: #f0f1f3;
@@ -272,71 +376,80 @@ h2 {
 }
 
 .sold-out .menu-info {
-    opacity: 0.6;
+    opacity: 0.65;
 }
 
 .sold-out-label {
-    color: var(--red);
-    background: #fee2e2;
-    padding: 7px 13px;
-    border-radius: 9px;
-    font-size: 13px;
+    display: inline-block;
     font-weight: 700;
+    font-size: 13px;
+    background: var(--red-light);
+    color: var(--red);
+    padding: 8px 13px;
+    border-radius: 10px;
     white-space: nowrap;
 }
 
+.closed-message {
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-weight: 700;
+}
 
-/* =========================
-   수량 조절
-========================= */
+
+/* ======================================
+   수량 변경 버튼
+====================================== */
 
 .quantity-control {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
 }
 
 .quantity-control button {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    font-size: 20px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     background: #f1f3f5;
     color: var(--text);
+    border-radius: 12px;
+    font-size: 21px;
 }
 
-.quantity-control button.plus-btn {
+.quantity-control .plus-btn {
     background: var(--primary);
     color: white;
-}
-
-.quantity-control button:disabled {
-    background: #e5e7eb;
-    color: #9ca3af;
 }
 
 .quantity-control span {
     min-width: 18px;
     text-align: center;
-    font-weight: 700;
+    font-weight: 800;
 }
 
 
-/* =========================
+/* ======================================
    장바구니
-========================= */
+====================================== */
 
 .cart-box {
-    margin-top: 24px;
     background: white;
     border-radius: 20px;
-    padding: 22px;
+    padding: 23px;
+    margin-top: 24px;
     box-shadow: var(--shadow);
 }
 
 .cart-box h2 {
-    font-size: 18px;
-    margin-bottom: 16px;
+    font-size: 19px;
+    margin-bottom: 14px;
 }
 
 .cart-item {
@@ -345,43 +458,115 @@ h2 {
     align-items: center;
     gap: 12px;
     padding: 13px 0;
-    font-size: 15px;
     border-bottom: 1px solid var(--border);
+    font-size: 15px;
+}
+
+.cart-item strong {
+    white-space: nowrap;
 }
 
 .cart-total {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    padding-top: 18px;
-    margin-top: 12px;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+    padding-top: 14px;
     font-weight: 700;
 }
 
 .cart-total strong {
-    font-size: 23px;
-    color: var(--primary);
+    color: var(--primary-dark);
+    font-size: 24px;
+    font-weight: 900;
 }
 
 
-/* =========================
+/* ======================================
+   현장 결제 안내
+====================================== */
+
+.customer-notice {
+    background: #fff7ee;
+    border: 1px solid #ffe1c4;
+    padding: 21px;
+    margin-top: 20px;
+    border-radius: 18px;
+}
+
+.customer-notice h3 {
+    color: #92400e;
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+.customer-notice ul {
+    padding-left: 19px;
+}
+
+.customer-notice li {
+    color: #795035;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.payment-guide {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    padding: 14px;
+    border-radius: 12px;
+    margin-top: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.payment-guide strong {
+    display: block;
+    font-size: 16px;
+}
+
+.payment-guide p {
+    margin-top: 5px;
+    color: #9a3412;
+}
+
+.pickup-guide {
+    padding: 16px;
+    border-radius: 12px;
+    margin-top: 18px;
+    background: var(--green-light);
+    color: var(--green);
+    font-weight: 700;
+    text-align: center;
+}
+
+
+/* ======================================
    하단 주문 버튼
-========================= */
+====================================== */
 
 .order-footer {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    background: white;
-    padding: 15px max(20px, calc((100% - 640px) / 2));
-    padding-bottom: calc(15px + env(safe-area-inset-bottom));
+    z-index: 30;
+
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 20px;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
-    z-index: 20;
+    justify-content: space-between;
+    gap: 24px;
+
+    background: white;
+
+    padding: 16px max(20px, calc((100% - 636px) / 2));
+    padding-bottom: calc(
+        16px + env(safe-area-inset-bottom)
+    );
+
+    box-shadow: 0 -5px 25px rgba(0, 0, 0, 0.08);
 }
 
 .footer-info {
@@ -391,21 +576,23 @@ h2 {
 }
 
 .footer-info span {
-    font-size: 13px;
     color: var(--gray);
+    font-size: 13px;
 }
 
 .footer-info strong {
-    font-size: 22px;
+    font-size: 23px;
+    font-weight: 900;
 }
 
 .order-btn {
     flex: 1;
-    background: var(--primary);
-    color: white;
-    padding: 17px;
+    padding: 17px 15px;
     border-radius: 15px;
+    color: white;
+    background: var(--primary);
     font-size: 18px;
+    font-weight: 800;
 }
 
 .order-btn:hover:not(:disabled) {
@@ -413,24 +600,24 @@ h2 {
 }
 
 
-/* =========================
+/* ======================================
    주문 상태 조회
-========================= */
+====================================== */
 
 .status-box,
 .progress-box,
 .order-detail:not(:empty) {
     background: white;
+    padding: 25px;
     border-radius: 20px;
-    padding: 24px;
     box-shadow: var(--shadow);
     margin-bottom: 20px;
 }
 
 .status-box p {
-    font-size: 14px;
-    color: var(--gray);
     margin-top: 8px;
+    color: var(--gray);
+    font-size: 14px;
 }
 
 .search-box {
@@ -441,6 +628,7 @@ h2 {
 
 .search-box input {
     flex: 1;
+    min-width: 0;
     width: 100%;
 }
 
@@ -449,9 +637,18 @@ h2 {
     text-align: center;
 }
 
+#orderResult:empty {
+    margin-top: 0;
+}
+
 #orderResult strong {
-    color: var(--primary);
-    font-size: 22px;
+    font-size: 24px;
+    color: var(--primary-dark);
+}
+
+#orderResult h2 {
+    font-size: 27px;
+    margin-top: 10px;
 }
 
 .progress-box {
@@ -462,34 +659,37 @@ h2 {
 
 .progress-step {
     display: flex;
-    align-items: center;
     flex-direction: column;
+    align-items: center;
     gap: 8px;
+
     color: #9ca3af;
     font-size: 14px;
     font-weight: 700;
 }
 
 .step-icon {
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    background: #f1f3f5;
+    width: 58px;
+    height: 58px;
+
     display: flex;
-    justify-content: center;
     align-items: center;
-    font-size: 25px;
+    justify-content: center;
+
+    background: #f1f3f5;
+    border-radius: 50%;
+    font-size: 27px;
     filter: grayscale(100%);
 }
 
 .progress-step.active {
-    color: var(--primary);
+    color: var(--primary-dark);
 }
 
 .progress-step.active .step-icon {
-    background: #ffeadf;
-    filter: none;
+    background: var(--primary-light);
     border: 2px solid var(--primary);
+    filter: none;
 }
 
 .progress-step.completed {
@@ -497,80 +697,109 @@ h2 {
 }
 
 .progress-step.completed .step-icon {
-    background: #dcfce7;
     filter: none;
+    border: 2px solid var(--green);
+    background: var(--green-light);
 }
 
 .progress-line {
     flex: 1;
     height: 3px;
     background: var(--border);
-    margin: 0 8px 25px;
+    margin: 0 8px 26px;
+}
+
+.progress-step.completed + .progress-line {
+    background: var(--green);
+}
+
+.auto-refresh-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--gray);
+    padding: 10px;
+}
+
+.refresh-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--green);
 }
 
 
-/* =========================
-   주문 완료 팝업
-========================= */
+/* ======================================
+   주문 접수 완료 팝업
+====================================== */
+
+dialog {
+    margin: auto;
+    border: none;
+    border-radius: 23px;
+    color: var(--text);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+dialog::backdrop {
+    background: rgba(15, 23, 42, 0.6);
+}
 
 .order-modal {
-    margin: auto;
-    width: min(90%, 390px);
-    border: none;
-    border-radius: 24px;
-    padding: 32px 25px;
+    width: min(90%, 400px);
+    padding: 30px 25px;
     text-align: center;
-    color: var(--text);
-}
-
-.order-modal::backdrop {
-    background: rgba(0, 0, 0, 0.55);
 }
 
 .success-icon {
     font-size: 58px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
-.modal-content p {
-    color: var(--gray);
+.modal-content > p {
     font-size: 14px;
+    color: var(--gray);
     margin-top: 12px;
 }
 
 .order-number {
-    font-size: 46px;
-    color: var(--primary);
+    font-size: 48px;
+    color: var(--primary-dark);
     font-weight: 900;
-    margin: 10px 0;
+    margin: 8px 0;
 }
 
 .modal-content button {
     width: 100%;
-    margin-top: 22px;
+    margin-top: 20px;
 }
 
 
-/* =========================
-   운영자 화면
-========================= */
+/* ======================================
+   운영자 화면 헤더
+====================================== */
 
 .admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 23px 5%;
     background: var(--navy);
     color: white;
-    padding: 22px 5%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
 }
 
 .admin-header h1 {
-    font-size: 24px;
+    font-size: 25px;
+    font-weight: 900;
 }
 
 .admin-header p {
-    color: #b8c2d3;
+    color: #bdc8d9;
     font-size: 13px;
 }
 
@@ -583,35 +812,115 @@ h2 {
 
 .refresh-btn {
     background: #344258;
-    color: white;
-    padding: 10px 16px;
+    padding: 11px 17px;
     border-radius: 10px;
+    color: white;
+}
+
+.refresh-btn:hover {
+    background: #465975;
 }
 
 .admin-container {
-    max-width: 1300px;
+    max-width: 1350px;
     margin: 0 auto;
     padding: 30px;
 }
 
 
-/* =========================
+/* ======================================
+   영업 시작 및 종료
+====================================== */
+
+.store-control {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 22px;
+    padding: 24px;
+    border-radius: 18px;
+    background: white;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+}
+
+.store-info h2 {
+    font-size: 21px;
+}
+
+.store-info p {
+    font-size: 14px;
+    color: var(--gray);
+    margin-top: 5px;
+}
+
+.store-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.store-status {
+    font-size: 15px;
+    font-weight: 800;
+    padding: 9px 16px;
+    border-radius: 30px;
+    white-space: nowrap;
+}
+
+.store-status.open {
+    background: var(--green-light);
+    color: var(--green);
+}
+
+.store-status.closed {
+    background: var(--red-light);
+    color: var(--red);
+}
+
+.store-toggle-btn {
+    min-width: 120px;
+    padding: 15px 23px;
+    font-size: 16px;
+    border-radius: 13px;
+    color: white;
+    white-space: nowrap;
+}
+
+.close-store {
+    background: var(--red);
+}
+
+.close-store:hover:not(:disabled) {
+    background: #b91c1c;
+}
+
+.open-store {
+    background: var(--green);
+}
+
+.open-store:hover:not(:disabled) {
+    background: #166534;
+}
+
+
+/* ======================================
    운영자 대시보드
-========================= */
+====================================== */
 
 .dashboard {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
-    margin-bottom: 28px;
+    margin-bottom: 20px;
 }
 
 .stat-card {
-    background: white;
-    padding: 23px;
     border-radius: 18px;
-    box-shadow: var(--shadow);
     border-left: 5px solid;
+    background: white;
+    box-shadow: var(--shadow);
+    padding: 23px;
 }
 
 .stat-card span {
@@ -622,8 +931,9 @@ h2 {
 
 .stat-card strong {
     display: block;
-    font-size: 32px;
-    margin-top: 7px;
+    margin-top: 6px;
+    font-size: 34px;
+    font-weight: 900;
 }
 
 .stat-total {
@@ -635,7 +945,7 @@ h2 {
 }
 
 .stat-waiting strong {
-    color: var(--primary);
+    color: var(--primary-dark);
 }
 
 .stat-cooking {
@@ -655,23 +965,71 @@ h2 {
 }
 
 
-/* =========================
-   운영자 탭
-========================= */
+/* ======================================
+   오늘 판매 금액
+====================================== */
+
+.sales-banner {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: linear-gradient(
+        120deg,
+        #172337,
+        #304562
+    );
+    padding: 25px;
+    color: white;
+    border-radius: 18px;
+    margin-bottom: 26px;
+}
+
+.sales-banner > div {
+    text-align: center;
+    padding: 5px 10px;
+}
+
+.sales-banner > div + div {
+    border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.sales-banner span {
+    display: block;
+    font-size: 14px;
+    color: #d2dceb;
+}
+
+.sales-banner strong {
+    display: block;
+    font-size: 30px;
+    font-weight: 900;
+    margin-top: 5px;
+    color: #ffae76;
+}
+
+
+/* ======================================
+   운영자 메뉴 탭
+====================================== */
 
 .admin-nav {
     display: flex;
-    gap: 8px;
+    gap: 9px;
     margin-bottom: 22px;
     overflow-x: auto;
+    padding-bottom: 3px;
 }
 
 .admin-tab {
+    flex-shrink: 0;
+    padding: 14px 23px;
     background: white;
     color: var(--gray);
-    padding: 14px 24px;
     border-radius: 12px;
     white-space: nowrap;
+}
+
+.admin-tab:hover {
+    color: var(--primary-dark);
 }
 
 .admin-tab.active {
@@ -681,51 +1039,53 @@ h2 {
 
 .admin-panel {
     background: white;
+    padding: 27px;
     border-radius: 20px;
-    padding: 26px;
     box-shadow: var(--shadow);
 }
 
 .panel-header {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    align-items: center;
+    gap: 15px;
     margin-bottom: 24px;
 }
 
 .panel-header p {
     color: var(--gray);
     font-size: 14px;
-    margin-top: 4px;
+    margin-top: 5px;
 }
 
 .live-badge {
+    padding: 7px 14px;
+    background: var(--green-light);
     color: var(--green);
-    background: #dcfce7;
-    font-size: 13px;
-    font-weight: 800;
-    padding: 7px 13px;
     border-radius: 20px;
+    font-weight: 800;
+    font-size: 13px;
     white-space: nowrap;
 }
 
 
-/* =========================
-   운영자 주문 카드
-========================= */
+/* ======================================
+   실시간 주문 카드
+====================================== */
 
 .admin-order-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    gap: 18px;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 19px;
 }
 
 .order-card {
+    padding: 21px;
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 20px;
     background: white;
+    border-radius: 17px;
+    min-width: 0;
 }
 
 .order-card.waiting {
@@ -734,95 +1094,107 @@ h2 {
 
 .order-card.cooking {
     border-top: 5px solid var(--blue);
+    background: #f8fbff;
 }
 
 .order-card.complete {
     border-top: 5px solid var(--green);
-    background: #f8fcf9;
+    background: #f7fcf8;
 }
 
 .order-card-header {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 12px;
 }
 
 .order-card-header h3 {
-    font-size: 22px;
+    font-size: 25px;
+    font-weight: 900;
+    margin-right: auto;
 }
 
 .order-time {
     color: var(--gray);
     font-size: 13px;
-    margin-bottom: 15px;
+    margin: 6px 0 15px;
 }
 
 .order-items {
-    padding: 14px 0;
     border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-}
-
-.order-items p {
-    margin-bottom: 5px;
 }
 
 .order-card-total {
     display: flex;
     justify-content: space-between;
-    margin: 15px 0;
+    gap: 12px;
     font-weight: 700;
+    padding: 17px 0;
+}
+
+.order-card-total strong {
+    font-size: 19px;
 }
 
 .order-actions {
     display: flex;
+    margin-top: 16px;
     gap: 8px;
-    margin-top: 15px;
 }
 
 .order-actions button {
     flex: 1;
-    border-radius: 10px;
-    padding: 12px 8px;
-    font-size: 14px;
+    padding: 15px 12px;
+    color: white;
+    border-radius: 12px;
+    font-size: 16px;
 }
 
 .cooking-btn {
     background: var(--blue);
-    color: white;
+}
+
+.cooking-btn:hover:not(:disabled) {
+    background: #1d4ed8;
 }
 
 .complete-btn {
     background: var(--green);
-    color: white;
+}
+
+.complete-btn:hover:not(:disabled) {
+    background: #166534;
 }
 
 .completed-text {
+    width: 100%;
     text-align: center;
-    padding: 10px;
+    font-weight: 800;
+    background: var(--green-light);
+    padding: 13px;
+    border-radius: 12px;
     color: var(--green);
-    font-weight: 700;
 }
 
 
-/* =========================
-   주문 경로 및 상태 표시
-========================= */
+/* ======================================
+   주문 상태 배지
+====================================== */
 
 .badge {
     display: inline-block;
-    padding: 5px 11px;
+    padding: 6px 11px;
     border-radius: 8px;
-    font-weight: 700;
     font-size: 13px;
+    font-weight: 700;
     white-space: nowrap;
 }
 
 .badge.mobile {
     background: #ede9fe;
-    color: #7c3aed;
+    color: #6d28d9;
 }
 
 .badge.offline {
@@ -836,23 +1208,26 @@ h2 {
 }
 
 .badge.cooking {
-    background: #dbeafe;
+    background: var(--blue-light);
     color: #1d4ed8;
 }
 
 .badge.complete {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--green-light);
+    color: var(--green);
 }
 
 
-/* =========================
-   현장 주문 및 메뉴 관리
-========================= */
+/* ======================================
+   현장 주문 등록
+====================================== */
 
 .offline-layout {
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns:
+        minmax(0, 1.5fr)
+        minmax(0, 1fr);
+
     gap: 25px;
     align-items: start;
 }
@@ -861,12 +1236,37 @@ h2 {
     margin-top: 0;
     background: #f8fafc;
     box-shadow: none;
+    border: 1px solid var(--border);
+}
+
+
+/* ======================================
+   메뉴 관리
+====================================== */
+
+.menu-management-info {
+    background: #f7f9fc;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+}
+
+.menu-management-info span {
+    color: var(--primary-dark);
+    font-weight: 800;
+    font-size: 17px;
+}
+
+.menu-management-info p {
+    color: var(--gray);
+    font-size: 13px;
+    margin-top: 3px;
 }
 
 .admin-menu-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 15px;
 }
 
 .admin-menu-item {
@@ -875,72 +1275,270 @@ h2 {
     gap: 18px;
     padding: 18px;
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 17px;
+}
+
+.admin-menu-item:hover {
+    border-color: #ffc4a5;
 }
 
 .soldout-btn,
-.available-btn {
-    padding: 12px 18px;
-    border-radius: 10px;
+.available-btn,
+.delete-menu-btn {
+    padding: 12px 17px;
+    border-radius: 11px;
+    font-size: 14px;
     white-space: nowrap;
 }
 
 .soldout-btn {
     color: var(--red);
-    background: #fee2e2;
+    background: var(--red-light);
 }
 
 .available-btn {
     color: var(--green);
-    background: #dcfce7;
+    background: var(--green-light);
+}
+
+.delete-menu-btn {
+    background: #f1f3f5;
+    color: #475569;
+}
+
+.delete-menu-btn:hover:not(:disabled) {
+    background: var(--red);
+    color: white;
 }
 
 
-/* =========================
-   주문 내역 조회
-========================= */
+/* ======================================
+   메뉴 추가 팝업
+====================================== */
+
+.menu-modal {
+    width: min(92%, 460px);
+    padding: 28px;
+    background: white;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 23px;
+}
+
+.modal-close-btn {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: #f1f3f5;
+    color: var(--gray);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 14px;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 23px;
+}
+
+.modal-actions button {
+    flex: 1;
+    padding: 14px;
+    border-radius: 12px;
+}
+
+.cancel-btn {
+    color: var(--gray);
+    background: #f1f3f5;
+}
+
+
+/* ======================================
+   주문 내역
+====================================== */
 
 .history-search {
     display: flex;
     gap: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 22px;
 }
 
 .history-summary {
     display: flex;
-    gap: 40px;
+    align-items: center;
+    gap: 45px;
+    padding: 22px;
     background: #f8fafc;
-    padding: 20px;
     border-radius: 15px;
     margin-bottom: 22px;
 }
 
 .history-summary span {
     display: block;
+    font-size: 14px;
+    color: var(--gray);
+}
+
+.history-summary strong {
+    display: block;
+    font-size: 24px;
+    color: var(--primary-dark);
+    margin-top: 5px;
+}
+
+
+/* ======================================
+   판매량 분석
+====================================== */
+
+.sales-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.sales-summary-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    padding: 22px;
+    border-radius: 16px;
+}
+
+.sales-summary-card span {
+    display: block;
     color: var(--gray);
     font-size: 14px;
 }
 
-.history-summary strong {
-    font-size: 23px;
-    color: var(--primary);
+.sales-summary-card strong {
+    display: block;
+    margin-top: 8px;
+    font-size: 27px;
+    color: var(--navy);
+    font-weight: 900;
 }
 
+.sales-summary-card:last-child {
+    background: var(--primary-light);
+    border-color: #ffdac4;
+}
+
+.sales-summary-card:last-child strong {
+    color: var(--primary-dark);
+}
+
+
+/* ======================================
+   메뉴별 판매량 그래프
+====================================== */
+
+.sales-chart-container {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 25px;
+}
+
+.sales-chart-container h3 {
+    margin-bottom: 23px;
+    font-size: 18px;
+}
+
+.sales-chart-row {
+    margin-bottom: 22px;
+}
+
+.sales-chart-row:last-child {
+    margin-bottom: 0;
+}
+
+.sales-chart-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.sales-chart-label strong {
+    color: var(--primary-dark);
+}
+
+.sales-bar-background {
+    overflow: hidden;
+    width: 100%;
+    height: 18px;
+    background: #edf0f4;
+    border-radius: 10px;
+}
+
+.sales-bar {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(
+        90deg,
+        #ff6b2c,
+        #ffab6b
+    );
+    transition: width 0.4s ease;
+}
+
+.sales-notice {
+    color: var(--gray);
+    margin-top: 18px;
+    font-size: 13px;
+}
+
+
+/* ======================================
+   공통 테이블
+====================================== */
+
 .table-wrapper {
+    width: 100%;
     overflow-x: auto;
 }
 
 table {
     width: 100%;
-    border-collapse: collapse;
     min-width: 650px;
+    border-collapse: collapse;
     text-align: center;
 }
 
+#salesSection table {
+    min-width: 450px;
+}
+
 th {
+    color: var(--navy);
     background: #f1f5f9;
-    font-size: 14px;
     padding: 16px;
+    font-size: 14px;
+    white-space: nowrap;
 }
 
 td {
@@ -953,82 +1551,160 @@ tbody tr:hover {
     background: #fff8f4;
 }
 
+
+/* ======================================
+   알림 메시지
+====================================== */
+
 .toast {
     position: fixed;
     bottom: 30px;
     left: 50%;
     transform: translateX(-50%);
+
+    max-width: 90%;
+    width: max-content;
+    padding: 16px 25px;
+
     background: var(--navy);
     color: white;
-    padding: 15px 25px;
-    border-radius: 12px;
+    border-radius: 14px;
+
     box-shadow: var(--shadow);
     z-index: 100;
+
     text-align: center;
+    font-size: 14px;
 }
 
 
-/* =========================
-   태블릿 반응형
-========================= */
+/* ======================================
+   비활성화 버튼
+====================================== */
 
-@media (max-width: 850px) {
+button:disabled,
+.quantity-control button:disabled,
+.order-actions button:disabled,
+.store-toggle-btn:disabled,
+.order-btn:disabled,
+.primary-btn:disabled {
+    background: #e1e5eb;
+    color: #7a8493;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+
+/* ======================================
+   태블릿 반응형
+====================================== */
+
+@media (max-width: 950px) {
+
+    .admin-container {
+        padding: 20px;
+    }
 
     .dashboard {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .offline-layout {
         grid-template-columns: 1fr;
     }
 
-    .admin-container {
-        padding: 20px;
+    .admin-menu-item {
+        flex-wrap: wrap;
+    }
+
+    .admin-menu-item .menu-info {
+        flex-basis: 35%;
     }
 
     .admin-header-right {
         flex-direction: column;
         gap: 8px;
     }
+
+    .store-control {
+        flex-wrap: wrap;
+    }
+
+    .admin-nav {
+        flex-wrap: wrap;
+    }
+
+    .admin-tab {
+        flex: 1;
+    }
 }
 
 
-/* =========================
+/* ======================================
    모바일 반응형
-========================= */
+====================================== */
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
 
     .customer-container {
-        padding: 14px;
+        padding: 15px;
+    }
+
+    .customer-header {
+        padding: 21px 12px;
+    }
+
+    .logo {
+        font-size: 25px;
+    }
+
+    .tab-btn {
+        font-size: 14px;
+    }
+
+    .welcome-banner {
+        padding: 24px 18px;
+        padding-right: 80px;
     }
 
     .welcome-banner h2 {
-        font-size: 19px;
+        font-size: 20px;
     }
 
     .welcome-banner p {
-        font-size: 12px;
+        font-size: 13px;
     }
 
     .banner-icon {
-        font-size: 52px;
+        font-size: 48px;
+        right: 15px;
+    }
+
+    .service-guide {
+        padding: 16px 13px;
+    }
+
+    .guide-step strong {
+        font-size: 11px;
+    }
+
+    .guide-step span {
+        font-size: 24px;
     }
 
     .menu-card {
-        padding: 14px;
         gap: 12px;
-        flex-wrap: wrap;
+        padding: 15px;
     }
 
     .menu-icon {
         width: 65px;
         height: 65px;
-        font-size: 35px;
+        font-size: 34px;
     }
 
     .menu-info h3 {
-        font-size: 15px;
+        font-size: 16px;
     }
 
     .menu-info p {
@@ -1036,71 +1712,152 @@ tbody tr:hover {
     }
 
     .menu-price {
-        font-size: 16px;
+        font-size: 17px;
     }
 
     .quantity-control {
-        margin-left: auto;
         gap: 7px;
     }
 
     .quantity-control button {
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
+    }
+
+    .cart-box {
+        padding: 18px;
+    }
+
+    .cart-total strong {
+        font-size: 21px;
     }
 
     .order-footer {
-        gap: 15px;
+        gap: 16px;
     }
 
     .footer-info strong {
-        font-size: 19px;
+        font-size: 20px;
+    }
+
+    .order-btn {
+        font-size: 17px;
+    }
+
+    .status-box,
+    .progress-box,
+    .order-detail:not(:empty) {
+        padding: 18px;
+    }
+
+    .step-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 23px;
     }
 
     .admin-header {
-        padding: 18px;
+        padding: 18px 15px;
     }
 
     .admin-header h1 {
         font-size: 18px;
     }
 
-    #currentTime {
+    .admin-header p {
         font-size: 11px;
     }
 
+    #currentTime {
+        font-size: 11px;
+        text-align: right;
+    }
+
     .admin-container {
-        padding: 12px;
+        padding: 13px;
+    }
+
+    .store-control {
+        padding: 19px;
+        gap: 16px;
+    }
+
+    .store-info h2 {
+        font-size: 18px;
+    }
+
+    .store-info p {
+        font-size: 13px;
+    }
+
+    .store-actions {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .store-status {
+        font-size: 13px;
+    }
+
+    .store-toggle-btn {
+        padding: 13px 16px;
+        font-size: 14px;
+        min-width: 100px;
     }
 
     .dashboard {
-        gap: 10px;
-        margin-bottom: 18px;
+        gap: 12px;
     }
 
     .stat-card {
-        padding: 15px;
+        padding: 16px;
     }
 
     .stat-card strong {
-        font-size: 25px;
+        font-size: 27px;
     }
 
     .stat-card span {
         font-size: 13px;
     }
 
+    .sales-banner {
+        padding: 18px 6px;
+    }
+
+    .sales-banner span {
+        font-size: 12px;
+    }
+
+    .sales-banner strong {
+        font-size: 21px;
+    }
+
+    .admin-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-bottom: 15px;
+    }
+
     .admin-tab {
-        padding: 12px 15px;
+        flex: 1 1 28%;
         font-size: 13px;
+        padding: 13px 8px;
     }
 
     .admin-panel {
         padding: 16px;
     }
 
+    .panel-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
     .panel-header h2 {
-        font-size: 18px;
+        font-size: 19px;
     }
 
     .panel-header p {
@@ -1108,9 +1865,24 @@ tbody tr:hover {
     }
 
     .admin-menu-item {
-        padding: 12px;
-        gap: 10px;
-        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .admin-menu-item .menu-info {
+        flex: 1 1 45%;
+    }
+
+    .admin-menu-item button {
+        flex-grow: 1;
+    }
+
+    .order-card {
+        padding: 17px;
+    }
+
+    .order-card-header h3 {
+        font-size: 22px;
     }
 
     .history-search input {
@@ -1118,16 +1890,92 @@ tbody tr:hover {
     }
 
     .history-summary {
-        gap: 20px;
         justify-content: space-between;
+        gap: 15px;
+        padding: 16px;
+    }
+
+    .history-summary span {
+        font-size: 12px;
     }
 
     .history-summary strong {
         font-size: 19px;
     }
 
-    .status-box,
-    .progress-box {
-        padding: 18px;
+    .sales-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .sales-summary-card {
+        padding: 16px;
+    }
+
+    .sales-summary-card:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .sales-summary-card span {
+        font-size: 13px;
+    }
+
+    .sales-summary-card strong {
+        font-size: 22px;
+    }
+
+    .sales-chart-container {
+        padding: 17px;
+    }
+
+    .menu-modal {
+        padding: 21px;
+    }
+}
+
+
+/* ======================================
+   작은 휴대전화 화면
+====================================== */
+
+@media (max-width: 420px) {
+
+    .menu-card {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .menu-card .quantity-control,
+    .menu-card .sold-out-label {
+        grid-column: 1 / -1;
+        justify-self: end;
+    }
+
+    .quantity-control button {
+        width: 38px;
+        height: 38px;
+    }
+
+    .guide-arrow {
+        font-size: 18px;
+    }
+
+    .guide-step strong {
+        font-size: 10px;
+    }
+
+    .primary-btn {
+        padding: 13px 16px;
+    }
+
+    .order-footer {
+        gap: 12px;
+    }
+
+    .footer-info strong {
+        font-size: 18px;
+    }
+
+    .sales-banner strong {
+        font-size: 19px;
     }
 }

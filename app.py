@@ -382,7 +382,8 @@ def get_store_status():
     """)
 
     return jsonify({
-        "is_open": bool(store and store["is_open"])
+        "is_open": bool(store and store["is_open"]),
+        **mobile_capacity()
     })
 
 
@@ -584,6 +585,30 @@ def change_sold_out(menu_id):
 # 주문 생성
 # =====================================
 
+
+MOBILE_ORDER_LIMIT = 10
+
+
+def mobile_capacity():
+
+    result = fetch_one("""
+        SELECT COUNT(*) AS cnt
+        FROM orders
+        WHERE order_type = '모바일'
+          AND status IN ('접수', '조리 중')
+          AND cancelled_at IS NULL
+    """)
+
+    count = int(result["cnt"])
+
+    return {
+        "mobile_count": count,
+        "mobile_limit": MOBILE_ORDER_LIMIT,
+        "mobile_remaining": max(0, MOBILE_ORDER_LIMIT - count),
+        "mobile_full": count >= MOBILE_ORDER_LIMIT
+    }
+
+
 def create_order(order_type):
 
     data = get_json_data()
@@ -632,6 +657,19 @@ def create_order(order_type):
 
     if not store or not store["is_open"]:
         raise ApiError("현재 영업이 종료되었습니다.")
+
+    # 모바일 주문 최대 10건 제한
+    if order_type == "모바일":
+
+        capacity = mobile_capacity()
+
+        if capacity["mobile_full"]:
+
+            raise ApiError(
+                "현재 모바일 주문이 10건으로 마감되었습니다. 잠시 후 다시 이용해주세요.",
+                409
+            )
+
 
     total_price = 0
     order_items = []

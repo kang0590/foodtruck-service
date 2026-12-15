@@ -8,6 +8,7 @@ let isCancelling = false;
 
 let storeOpen = false;
 let storeReady = false;
+let mobileFull = false;
 
 let menuVersion = 0;
 let orderVersion = 0;
@@ -177,6 +178,11 @@ async function loadMenus() {
         menus = newMenus;
 
         storeOpen = store.is_open;
+
+        mobileFull = Boolean(store.mobile_full);
+
+        updateMobileCapacity(store);
+
         storeReady = true;
 
         for (const id of Object.keys(cart)) {
@@ -238,7 +244,7 @@ function updateStoreStatus() {
 
         banner.innerHTML = `
             <h2>오늘도 맛있는 하루!</h2>
-            <p>현재 영업 중입니다. 주문할 수 있어요.</p>
+            <p>현재 영업 중입니다. 주문 현황을 확인해주세요.</p>
             <span class="banner-icon">🍔</span>
         `;
 
@@ -431,6 +437,15 @@ function updateCart() {
 
     const button = el("orderBtn");
 
+    if (storeReady && storeOpen && mobileFull) {
+
+        button.disabled = true;
+        button.textContent = "모바일 주문 마감";
+
+        return;
+    }
+
+
     button.disabled =
         !count ||
         isSubmitting ||
@@ -452,6 +467,12 @@ function updateCart() {
 // =====================================
 
 async function submitOrder() {
+
+    if (mobileFull) {
+        alert("모바일 주문이 마감되었습니다. 잠시 후 다시 이용해주세요.");
+        return;
+    }
+
 
     if (isSubmitting || !storeOpen || !storeReady) {
         return;
@@ -1343,6 +1364,118 @@ function createDemoPayment(orderId) {
                 margin-top:12px;
             ">
                 실제 결제 및 출금은 발생하지 않습니다.
+            </p>
+
+        </div>
+    `;
+}
+
+
+// =====================================
+// 모바일 주문 10건 제한 안내
+// =====================================
+
+function updateMobileCapacity(store) {
+
+    let box = document.getElementById("mobileCapacity");
+
+    if (!box) {
+
+        box = document.createElement("div");
+
+        box.id = "mobileCapacity";
+
+        document.querySelector(".welcome-banner")
+            .insertAdjacentElement("afterend", box);
+    }
+
+    if (!store.is_open) {
+        box.hidden = true;
+        return;
+    }
+
+    box.hidden = false;
+
+    const count = Number(store.mobile_count);
+    const limit = Number(store.mobile_limit);
+    const remaining = Number(store.mobile_remaining);
+
+    const percent = Math.min(100, count / limit * 100);
+
+    const color = store.mobile_full
+        ? "#dc2626"
+        : count >= 7
+            ? "#ea580c"
+            : "#15803d";
+
+    box.innerHTML = `
+        <div style="
+            background:white;
+            padding:20px;
+            border-radius:18px;
+            margin-bottom:20px;
+            border:1px solid #e5e7eb;
+            box-shadow:0 4px 16px rgba(0,0,0,0.05);
+        ">
+
+            <div style="
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+                gap:10px;
+            ">
+
+                <strong>
+                    ${store.mobile_full
+                        ? "🔴 모바일 주문 일시 마감"
+                        : "📱 모바일 주문 현황"}
+                </strong>
+
+                <strong style="color:${color}">
+                    ${count} / ${limit}건
+                </strong>
+
+            </div>
+
+            <div style="
+                background:#edf0f4;
+                height:12px;
+                border-radius:10px;
+                overflow:hidden;
+                margin:15px 0;
+            ">
+
+                <div style="
+                    background:${color};
+                    height:100%;
+                    width:${percent}%;
+                    border-radius:10px;
+                "></div>
+
+            </div>
+
+            <p style="
+                color:${color};
+                font-size:14px;
+                font-weight:700;
+            ">
+
+                ${store.mobile_full
+                    ? "주문이 많아 잠시 주문을 받을 수 없습니다."
+                    : `현재 ${remaining}건 추가 주문 가능`}
+
+            </p>
+
+            <p style="
+                color:#667085;
+                margin-top:6px;
+                font-size:12px;
+            ">
+
+                ${store.mobile_full
+                    ? "조리가 완료되면 자동으로 주문이 재개됩니다."
+                    : "원활한 조리를 위해 모바일 주문은 최대 10건까지 받습니다."}
+
             </p>
 
         </div>

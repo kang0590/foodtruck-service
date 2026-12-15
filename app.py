@@ -2,34 +2,29 @@ from flask import (
     Flask, render_template, request,
     jsonify, g, Response
 )
-import sqlite3
+import pymysql
 import os
 import hmac
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
 
 # ==============================
-# 기본 설정
+# AWS RDS MySQL 연결 설정
 # ==============================
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_HOST = os.environ["DB_HOST"]
+DB_USER = os.environ["DB_USER"]
+DB_PASSWORD = os.environ["DB_PASSWORD"]
+DB_NAME = os.environ.get("DB_NAME", "foodtruck")
+DB_PORT = int(os.environ.get("DB_PORT", "3306"))
 
-DATABASE_DIR = os.path.join(BASE_DIR, "database")
-DATABASE = os.path.join(DATABASE_DIR, "foodtruck.db")
-
-os.makedirs(DATABASE_DIR, exist_ok=True)
+ADMIN_ID = "admin"
+ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 
 KST = ZoneInfo("Asia/Seoul")
 
-ADMIN_ID = "admin"
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
-
-
-# ==============================
-# 한국 시간
-# ==============================
 
 def now_kst():
     return datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
@@ -40,16 +35,24 @@ def today_kst():
 
 
 # ==============================
-# 데이터베이스 연결
+# RDS 데이터베이스 연결
 # ==============================
 
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DATABASE, timeout=10)
-        g.db.row_factory = sqlite3.Row
-
-        g.db.execute("PRAGMA foreign_keys = ON")
-        g.db.execute("PRAGMA busy_timeout = 10000")
+        g.db = pymysql.connect(
+            host=DB_HOST,
+            user=DB_USER,
+            password=DB_PASSWORD,
+            database=DB_NAME,
+            port=DB_PORT,
+            charset="utf8mb4",
+            cursorclass=pymysql.cursors.DictCursor,
+            connect_timeout=10,
+            read_timeout=15,
+            write_timeout=15,
+            autocommit=False
+        )
 
     return g.db
 
@@ -63,88 +66,80 @@ def close_db(error=None):
 
 
 # ==============================
-# 데이터베이스 자동 생성
+# RDS 테이블 자동 생성
 # ==============================
 
 def init_db():
     db = get_db()
 
-    db.executescript("""
-        CREATE TABLE IF NOT EXISTS menus (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            price INTEGER NOT NULL CHECK(price >= 0),
-            description TEXT NOT NULL,
-            emoji TEXT NOT NULL,
-            sold_out INTEGER NOT NULL DEFAULT 0
-                CHECK(sold_out IN (0, 1))
-        );
+    with db.cursor() as cursor:
 
-        CREATE TABLE IF NOT EXISTS orders (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            order_type TEXT NOT NULL
-                CHECK(order_type IN ('모바일', '현장')),
-            status TEXT NOT NULL DEFAULT '접수'
-                CHECK(status IN ('접수', '조리 중', '완료')),
-            total_price INTEGER NOT NULL,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-        );
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS menus (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                price INT NOT NULL,
+                description VARCHAR(255) NOT NULL,
+                emoji VARCHAR(20) NOT NULL,
+                sold_out BOOLEAN NOT NULL DEFAULT FALSE
+            ) ENGINE=InnoDB
+            DEFAULT CHARSET=utf8mb4
+        """)
 
-        CREATE TABLE IF NOT EXISTS order_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            order_id INTEGER NOT NULL,
-            menu_id INTEGER NOT NULL,
-            quantity INTEGER NOT NULL CHECK(quantity > 0),
-            unit_price INTEGER NOT NULL,
-            FOREIGN KEY(order_id) REFERENCES orders(id),
-            FOREIGN KEY(menu_id) REFERENCES menus(id)
-        );
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS orders (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                order_type ENUM('모바일', '현장') NOT NULL,
+                status ENUM('접수', '조리 중', '완료')
+                    NOT NULL DEFAULT '접수',
+                total_price INT NOT NULL,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                INDEX idx_created_at (created_at)
+            ) ENGINE=InnoDB
+            DEFAULT CHARSET=utf8mb4
+        """)
 
-        CREATE INDEX IF NOT EXISTS idx_orders_created_at
-        ON orders(created_at);
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS order_items (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                order_id INT NOT NULL,
+                menu_id INT NOT NULL,
+                quantity INT NOT NULL,
+                unit_price INT NOT NULL,
+                FOREIGN KEY (order_id)
+                    REFERENCES orders(id),
+                FOREIGN KEY (menu_id)
+                    REFERENCES menus(id)
+            ) ENGINE=InnoDB
+            DEFAULT CHARSET=utf8mb4
+        """)
 
-        CREATE INDEX IF NOT EXISTS idx_order_items_order_id
-        ON order_items(order_id);
-    """)
+        default_menus = [
+            (
+                1, "불고기버거", 6000,
+                "달콤한 불고기 소스와 두툼한 패티", "🍔"
+            ),
+            (
+                2, "치즈버거", 5500,
+                "고소한 치즈와 육즙 가득한 패티", "🧀"
+            ),
+            (
+                3, "감자튀김", 3000,
+                "바삭하고 고소한 감자튀김", "🍟"
+            ),
+            (
+                4, "콜라", 2000,
+                "시원하고 청량한 탄산음료", "🥤"
+            )
+        ]
 
-    # 최초 실행 시 기본 메뉴 등록
-    default_menus = [
-        (
-            1,
-            "불고기버거",
-            6000,
-            "달콤한 불고기 소스와 두툼한 패티",
-            "🍔"
-        ),
-        (
-            2,
-            "치즈버거",
-            5500,
-            "고소한 치즈와 육즙 가득한 패티",
-            "🧀"
-        ),
-        (
-            3,
-            "감자튀김",
-            3000,
-            "바삭하고 고소한 감자튀김",
-            "🍟"
-        ),
-        (
-            4,
-            "콜라",
-            2000,
-            "시원하고 청량한 탄산음료",
-            "🥤"
-        )
-    ]
-
-    db.executemany("""
-        INSERT OR IGNORE INTO menus
-        (id, name, price, description, emoji)
-        VALUES (?, ?, ?, ?, ?)
-    """, default_menus)
+        cursor.executemany("""
+            INSERT INTO menus
+            (id, name, price, description, emoji)
+            VALUES (%s, %s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE id = id
+        """, default_menus)
 
     db.commit()
 
@@ -159,16 +154,11 @@ def check_admin():
         request.path == "/admin"
         or request.path.startswith("/api/admin/")
     ):
-        if not ADMIN_PASSWORD:
-            return Response(
-                "운영자 비밀번호 설정이 필요합니다.",
-                status=503
-            )
-
         auth = request.authorization
 
         if (
-            not auth
+            not ADMIN_PASSWORD
+            or not auth
             or auth.type != "basic"
             or auth.username != ADMIN_ID
             or not hmac.compare_digest(
@@ -186,17 +176,13 @@ def check_admin():
 
 
 # ==============================
-# 손님 화면
+# 화면 연결
 # ==============================
 
 @app.route("/")
 def index():
     return render_template("index.html")
 
-
-# ==============================
-# 운영자 화면
-# ==============================
 
 @app.route("/admin")
 def admin():
@@ -207,23 +193,21 @@ def admin():
 # 메뉴 조회
 # ==============================
 
-@app.route("/api/menus", methods=["GET"])
+@app.route("/api/menus")
 def get_menus():
     db = get_db()
 
-    rows = db.execute("""
-        SELECT *
-        FROM menus
-        ORDER BY id ASC
-    """).fetchall()
+    with db.cursor() as cursor:
+        cursor.execute("""
+            SELECT *
+            FROM menus
+            ORDER BY id ASC
+        """)
 
-    menus = []
+        menus = cursor.fetchall()
 
-    for row in rows:
-        menu = dict(row)
+    for menu in menus:
         menu["sold_out"] = bool(menu["sold_out"])
-
-        menus.append(menu)
 
     return jsonify(menus)
 
@@ -248,35 +232,41 @@ def change_sold_out(menu_id):
 
     if type(sold_out) is not bool:
         return jsonify({
-            "error": "품절 상태가 올바르지 않습니다."
+            "error": "잘못된 품절 상태입니다."
         }), 400
 
     db = get_db()
 
-    cursor = db.execute("""
-        UPDATE menus
-        SET sold_out = ?
-        WHERE id = ?
-    """, (int(sold_out), menu_id))
+    with db.cursor() as cursor:
+        cursor.execute("""
+            SELECT id FROM menus
+            WHERE id = %s
+            FOR UPDATE
+        """, (menu_id,))
 
-    if cursor.rowcount == 0:
-        db.rollback()
+        if not cursor.fetchone():
+            db.rollback()
 
-        return jsonify({
-            "error": "존재하지 않는 메뉴입니다."
-        }), 404
+            return jsonify({
+                "error": "존재하지 않는 메뉴입니다."
+            }), 404
+
+        cursor.execute("""
+            UPDATE menus
+            SET sold_out = %s
+            WHERE id = %s
+        """, (int(sold_out), menu_id))
 
     db.commit()
 
     return jsonify({
         "message": "메뉴 상태가 변경되었습니다.",
-        "menu_id": menu_id,
         "sold_out": sold_out
     })
 
 
 # ==============================
-# 주문 생성 공통 함수
+# 주문 생성
 # ==============================
 
 def create_order(order_type):
@@ -284,30 +274,27 @@ def create_order(order_type):
 
     if not isinstance(data, dict):
         return jsonify({
-            "error": "잘못된 주문 요청입니다."
+            "error": "잘못된 요청입니다."
         }), 400
 
     items = data.get("items")
 
     if not isinstance(items, list) or not items:
         return jsonify({
-            "error": "주문할 메뉴를 선택해주세요."
+            "error": "메뉴를 선택해주세요."
         }), 400
 
     if len(items) > 5:
         return jsonify({
-            "error": "주문 가능한 메뉴 종류를 초과했습니다."
+            "error": "메뉴 종류가 너무 많습니다."
         }), 400
 
     db = get_db()
 
     try:
-        # 동시 주문 및 품절 변경 충돌 방지
-        db.execute("BEGIN IMMEDIATE")
-
         total_price = 0
         order_items = []
-        selected_ids = set()
+        selected = {}
 
         for item in items:
             if not isinstance(item, dict):
@@ -318,89 +305,92 @@ def create_order(order_type):
 
             if (
                 type(menu_id) is not int
-                or menu_id <= 0
-                or menu_id > 2147483647
+                or not 1 <= menu_id <= 2147483647
             ):
                 raise ValueError("잘못된 메뉴 번호입니다.")
 
             if (
                 type(quantity) is not int
-                or quantity < 1
-                or quantity > 99
+                or not 1 <= quantity <= 99
             ):
-                raise ValueError("주문 수량은 1~99개여야 합니다.")
+                raise ValueError("수량은 1~99개여야 합니다.")
 
-            if menu_id in selected_ids:
-                raise ValueError("중복된 메뉴가 있습니다.")
+            if menu_id in selected:
+                raise ValueError("중복된 메뉴입니다.")
 
-            selected_ids.add(menu_id)
+            selected[menu_id] = quantity
 
-            menu = db.execute("""
-                SELECT *
-                FROM menus
-                WHERE id = ?
-            """, (menu_id,)).fetchone()
+        with db.cursor() as cursor:
 
-            if not menu:
-                raise ValueError("존재하지 않는 메뉴입니다.")
+            # 동시 주문과 품절 변경 충돌 방지
+            for menu_id in sorted(selected):
+                quantity = selected[menu_id]
 
-            # 서버에서도 품절 여부 확인
-            if menu["sold_out"]:
-                raise ValueError(
-                    f'{menu["name"]} 메뉴는 현재 품절입니다.'
+                cursor.execute("""
+                    SELECT *
+                    FROM menus
+                    WHERE id = %s
+                    FOR UPDATE
+                """, (menu_id,))
+
+                menu = cursor.fetchone()
+
+                if not menu:
+                    raise ValueError("존재하지 않는 메뉴입니다.")
+
+                if menu["sold_out"]:
+                    raise ValueError(
+                        f'{menu["name"]} 메뉴는 품절입니다.'
+                    )
+
+                price = menu["price"]
+
+                total_price += price * quantity
+
+                order_items.append((
+                    menu_id,
+                    quantity,
+                    price
+                ))
+
+            current_time = now_kst()
+
+            cursor.execute("""
+                INSERT INTO orders
+                (
+                    order_type,
+                    status,
+                    total_price,
+                    created_at,
+                    updated_at
                 )
-
-            # DB에 저장된 실제 가격으로 계산
-            price = menu["price"]
-
-            total_price += price * quantity
-
-            order_items.append((
-                menu_id,
-                quantity,
-                price
+                VALUES (%s, %s, %s, %s, %s)
+            """, (
+                order_type,
+                "접수",
+                total_price,
+                current_time,
+                current_time
             ))
 
-        current_time = now_kst()
+            order_id = cursor.lastrowid
 
-        # 주문 등록 및 주문번호 자동 발급
-        cursor = db.execute("""
-            INSERT INTO orders
-            (
-                order_type,
-                status,
-                total_price,
-                created_at,
-                updated_at
-            )
-            VALUES (?, ?, ?, ?, ?)
-        """, (
-            order_type,
-            "접수",
-            total_price,
-            current_time,
-            current_time
-        ))
-
-        order_id = cursor.lastrowid
-
-        # 주문 상세 내역 저장
-        for menu_id, quantity, price in order_items:
-            db.execute("""
-                INSERT INTO order_items
-                (
+            for menu_id, quantity, price in order_items:
+                cursor.execute("""
+                    INSERT INTO order_items
+                    (
+                        order_id,
+                        menu_id,
+                        quantity,
+                        unit_price
+                    )
+                    VALUES (%s, %s, %s, %s)
+                """, (
                     order_id,
                     menu_id,
                     quantity,
-                    unit_price
-                )
-                VALUES (?, ?, ?, ?)
-            """, (
-                order_id,
-                menu_id,
-                quantity,
-                price
-            ))
+                    price
+                ))
 
         db.commit()
 
@@ -418,17 +408,17 @@ def create_order(order_type):
             "error": str(error)
         }), 400
 
-    except sqlite3.Error:
+    except pymysql.MySQLError:
         db.rollback()
         app.logger.exception("주문 저장 실패")
 
         return jsonify({
-            "error": "주문을 저장하지 못했습니다."
+            "error": "주문 저장에 실패했습니다."
         }), 500
 
 
 # ==============================
-# 모바일 주문 접수
+# 모바일 주문
 # ==============================
 
 @app.route("/api/orders", methods=["POST"])
@@ -437,7 +427,7 @@ def mobile_order():
 
 
 # ==============================
-# 현장 주문 접수
+# 현장 주문
 # ==============================
 
 @app.route("/api/admin/orders", methods=["POST"])
@@ -446,101 +436,98 @@ def offline_order():
 
 
 # ==============================
-# 주문 상세 불러오기
+# 주문 상세 조회
 # ==============================
 
 def get_order_detail(order):
     db = get_db()
 
-    result = dict(order)
+    with db.cursor() as cursor:
+        cursor.execute("""
+            SELECT
+                menus.name,
+                menus.emoji,
+                order_items.quantity,
+                order_items.unit_price
+            FROM order_items
+            JOIN menus
+                ON order_items.menu_id = menus.id
+            WHERE order_items.order_id = %s
+            ORDER BY order_items.id ASC
+        """, (order["id"],))
 
-    items = db.execute("""
-        SELECT
-            menus.name,
-            menus.emoji,
-            order_items.quantity,
-            order_items.unit_price
-        FROM order_items
-        JOIN menus
-            ON order_items.menu_id = menus.id
-        WHERE order_items.order_id = ?
-        ORDER BY order_items.id ASC
-    """, (order["id"],)).fetchall()
+        order["items"] = cursor.fetchall()
 
-    result["items"] = [
-        dict(item) for item in items
-    ]
+    order["created_at"] = order["created_at"].strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
 
-    return result
+    order["updated_at"] = order["updated_at"].strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    return order
 
 
 # ==============================
 # 손님 주문번호 조회
 # ==============================
 
-@app.route("/api/orders/<int:order_id>", methods=["GET"])
+@app.route("/api/orders/<int:order_id>")
 def get_order(order_id):
     db = get_db()
 
-    if order_id > 9223372036854775807:
-        return jsonify({
-            "error": "잘못된 주문번호입니다."
-        }), 400
+    with db.cursor() as cursor:
+        cursor.execute("""
+            SELECT *
+            FROM orders
+            WHERE id = %s
+        """, (order_id,))
 
-    order = db.execute("""
-        SELECT *
-        FROM orders
-        WHERE id = ?
-    """, (order_id,)).fetchone()
+        order = cursor.fetchone()
 
     if not order:
         return jsonify({
-            "error": "해당 주문번호를 찾을 수 없습니다."
+            "error": "해당 주문번호가 없습니다."
         }), 404
 
     return jsonify(get_order_detail(order))
 
 
 # ==============================
-# 운영자 전체 주문 조회
 # 날짜별 주문 내역 조회
 # ==============================
 
 @app.route("/api/admin/orders", methods=["GET"])
 def get_admin_orders():
-    db = get_db()
-
     date = request.args.get("date", today_kst())
 
     try:
-        parsed_date = datetime.strptime(
-            date,
-            "%Y-%m-%d"
-        )
+        start_date = datetime.strptime(date, "%Y-%m-%d")
+        end_date = start_date + timedelta(days=1)
 
-        date = parsed_date.strftime("%Y-%m-%d")
-
-    except ValueError:
+    except (ValueError, OverflowError):
         return jsonify({
-            "error": "날짜 형식이 올바르지 않습니다."
+            "error": "잘못된 날짜입니다."
         }), 400
 
-    orders = db.execute("""
-        SELECT *
-        FROM orders
-        WHERE created_at BETWEEN ? AND ?
-        ORDER BY id ASC
-    """, (
-        date + " 00:00:00",
-        date + " 23:59:59"
-    )).fetchall()
+    db = get_db()
 
-    result = [
+    with db.cursor() as cursor:
+        cursor.execute("""
+            SELECT *
+            FROM orders
+            WHERE created_at >= %s
+            AND created_at < %s
+            ORDER BY id ASC
+        """, (start_date, end_date))
+
+        orders = cursor.fetchall()
+
+    return jsonify([
         get_order_detail(order)
         for order in orders
-    ]
-
-    return jsonify(result)
+    ])
 
 
 # ==============================
@@ -552,8 +539,6 @@ def get_admin_orders():
     methods=["PATCH"]
 )
 def change_order_status(order_id):
-    db = get_db()
-
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -565,39 +550,36 @@ def change_order_status(order_id):
 
     if new_status not in ["조리 중", "완료"]:
         return jsonify({
-            "error": "올바르지 않은 주문 상태입니다."
+            "error": "잘못된 주문 상태입니다."
         }), 400
 
-    if order_id > 9223372036854775807:
-        return jsonify({
-            "error": "잘못된 주문번호입니다."
-        }), 400
-
-    # 정상적인 상태 변경 순서만 허용
     previous_status = {
         "조리 중": "접수",
         "완료": "조리 중"
     }
 
-    cursor = db.execute("""
-        UPDATE orders
-        SET status = ?,
-            updated_at = ?
-        WHERE id = ?
-        AND status = ?
-    """, (
-        new_status,
-        now_kst(),
-        order_id,
-        previous_status[new_status]
-    ))
+    db = get_db()
 
-    if cursor.rowcount == 0:
-        db.rollback()
+    with db.cursor() as cursor:
+        cursor.execute("""
+            UPDATE orders
+            SET status = %s,
+                updated_at = %s
+            WHERE id = %s
+            AND status = %s
+        """, (
+            new_status,
+            now_kst(),
+            order_id,
+            previous_status[new_status]
+        ))
 
-        return jsonify({
-            "error": "주문이 없거나 이미 상태가 변경되었습니다."
-        }), 409
+        if cursor.rowcount == 0:
+            db.rollback()
+
+            return jsonify({
+                "error": "주문 상태를 변경할 수 없습니다."
+            }), 409
 
     db.commit()
 
@@ -609,7 +591,7 @@ def change_order_status(order_id):
 
 
 # ==============================
-# 서버 상태 확인
+# 서버 및 데이터베이스 상태 확인
 # ==============================
 
 @app.route("/health")
@@ -617,28 +599,34 @@ def change_order_status(order_id):
 def health():
     db = get_db()
 
-    db.execute("SELECT 1").fetchone()
+    with db.cursor() as cursor:
+        cursor.execute("SELECT 1")
+        cursor.fetchone()
 
     return jsonify({
         "status": "OK",
-        "database": "connected",
+        "database": "MySQL connected",
         "time": now_kst()
     })
 
 
-# ==============================
-# 서버 시작 시 DB 초기화
-# ==============================
+@app.errorhandler(pymysql.MySQLError)
+def database_error(error):
+    app.logger.exception("MySQL 연결 또는 처리 오류")
 
-with app.app_context():
-    init_db()
+    return jsonify({
+        "error": "데이터베이스 처리에 실패했습니다."
+    }), 503
 
 
 # ==============================
-# 개발용 서버 실행
+# 서버 실행
 # ==============================
 
 if __name__ == "__main__":
+    with app.app_context():
+        init_db()
+
     app.run(
         host="0.0.0.0",
         port=5000,

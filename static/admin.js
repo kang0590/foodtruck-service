@@ -5,16 +5,19 @@ let offlineCart = {};
 let storeOpen = false;
 let storeReady = false;
 let offlineSubmitting = false;
+
 let activeAdminTab = "orders";
 
-let toastTimer;
 let refreshVersion = 0;
 let historyVersion = 0;
 let salesVersion = 0;
+let toastTimer;
+
+const el = id => document.getElementById(id);
 
 
 // =====================================
-// 공통 함수
+// 공통 기능
 // =====================================
 
 function formatPrice(price) {
@@ -43,14 +46,14 @@ function getToday() {
 }
 
 function updateClock() {
-    document.getElementById("currentTime").textContent =
+    el("currentTime").textContent =
         new Date().toLocaleString("ko-KR", {
             timeZone: "Asia/Seoul"
         });
 }
 
 function showToast(message) {
-    const toast = document.getElementById("toast");
+    const toast = el("toast");
 
     toast.textContent = message;
     toast.hidden = false;
@@ -64,7 +67,7 @@ function showToast(message) {
 
 
 // =====================================
-// API 요청
+// 서버 통신
 // =====================================
 
 async function apiRequest(url, options = {}) {
@@ -73,20 +76,36 @@ async function apiRequest(url, options = {}) {
         ...options
     });
 
-    const contentType =
+    if (response.status === 401) {
+        throw new Error("운영자 인증이 필요합니다.");
+    }
+
+    const type =
         response.headers.get("content-type") || "";
 
-    if (!contentType.includes("application/json")) {
-        throw new Error("서버 응답을 확인해주세요.");
+    if (!type.includes("application/json")) {
+        throw new Error("서버 연결을 확인해주세요.");
     }
 
     const data = await response.json();
 
     if (!response.ok) {
-        throw new Error(data.error || "요청에 실패했습니다.");
+        throw new Error(
+            data.error || "요청에 실패했습니다."
+        );
     }
 
     return data;
+}
+
+function sendJSON(url, method, data = {}) {
+    return apiRequest(url, {
+        method,
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    });
 }
 
 
@@ -96,6 +115,7 @@ async function apiRequest(url, options = {}) {
 
 async function loadAdminData() {
     const version = ++refreshVersion;
+
     const today = getToday();
 
     try {
@@ -110,10 +130,7 @@ async function loadAdminData() {
         if (version !== refreshVersion) return;
 
         adminMenus = menus;
-
-        adminOrders = orders.sort(
-            (a, b) => a.id - b.id
-        );
+        adminOrders = orders.sort((a, b) => a.id - b.id);
 
         storeOpen = store.is_open;
         storeReady = true;
@@ -135,47 +152,47 @@ async function loadAdminData() {
         updateOfflineCart();
         renderAdminMenus();
 
-        document.querySelector(".live-badge").textContent =
-            "● LIVE";
+        document.querySelector(".live-badge")
+            .textContent = "● LIVE";
 
     } catch (error) {
-        console.error(error);
-
         if (version !== refreshVersion) return;
 
         storeReady = false;
-
-        document.querySelector(".live-badge").textContent =
-            "연결 확인 필요";
-
         updateStoreStatus();
         updateOfflineCart();
 
-        showToast("서버 연결을 확인해주세요.");
+        document.querySelector(".live-badge")
+            .textContent = "연결 확인 필요";
+
+        showToast(error.message);
+    }
+}
+
+async function refreshAll() {
+    await loadAdminData();
+
+    if (activeAdminTab === "history") {
+        await loadHistory();
+    }
+
+    if (activeAdminTab === "sales") {
+        await loadSales();
     }
 }
 
 
 // =====================================
-// 영업 상태 관리
+// 영업 관리
 // =====================================
 
 function updateStoreStatus() {
-    const status = document.getElementById("storeStatus");
-    const button = document.getElementById("storeToggleBtn");
-    const description =
-        document.getElementById("storeDescription");
+    const status = el("storeStatus");
+    const button = el("storeToggleBtn");
 
     if (!storeReady) {
-        status.textContent = "상태 확인 필요";
+        status.textContent = "연결 확인 필요";
         button.disabled = true;
-        description.textContent =
-            "서버 연결 상태를 확인해주세요.";
-
-        document.getElementById(
-            "offlineClosedMessage"
-        ).hidden = true;
-
         return;
     }
 
@@ -188,7 +205,7 @@ function updateStoreStatus() {
         button.textContent = "영업 종료";
         button.className = "store-toggle-btn close-store";
 
-        description.textContent =
+        el("storeDescription").textContent =
             "현재 모바일 주문과 현장 주문을 받고 있습니다.";
 
     } else {
@@ -198,49 +215,40 @@ function updateStoreStatus() {
         button.textContent = "영업 시작";
         button.className = "store-toggle-btn open-store";
 
-        description.textContent =
+        el("storeDescription").textContent =
             "신규 주문이 중단되었습니다. 기존 주문은 처리할 수 있습니다.";
     }
 
-    document.getElementById(
-        "offlineClosedMessage"
-    ).hidden = storeOpen;
+    el("offlineClosedMessage").hidden = storeOpen;
 }
 
 async function toggleStore() {
     if (!storeReady) return;
 
-    const nextStatus = !storeOpen;
+    const next = !storeOpen;
 
-    const message = nextStatus
-        ? "영업을 시작하시겠습니까?"
-        : "영업을 종료하시겠습니까?\n신규 주문이 중단됩니다.";
+    if (!confirm(
+        next
+            ? "영업을 시작하시겠습니까?"
+            : "영업을 종료하시겠습니까?"
+    )) return;
 
-    if (!confirm(message)) return;
-
-    const button = document.getElementById("storeToggleBtn");
-    button.disabled = true;
+    el("storeToggleBtn").disabled = true;
 
     try {
-        const data = await apiRequest("/api/admin/store", {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                is_open: nextStatus
-            })
-        });
+        const result = await sendJSON(
+            "/api/admin/store",
+            "PATCH",
+            { is_open: next }
+        );
 
-        storeOpen = data.is_open;
-
-        showToast(data.message);
-
-        await loadAdminData();
+        showToast(result.message);
 
     } catch (error) {
-        showToast(error.message);
-        updateStoreStatus();
+        alert(error.message);
+
+    } finally {
+        await refreshAll();
     }
 }
 
@@ -250,40 +258,64 @@ async function toggleStore() {
 // =====================================
 
 function updateDashboard(sales) {
-    const waiting = adminOrders.filter(
-        order => order.status === "접수"
-    ).length;
+    const validOrders = adminOrders.filter(
+        order => !order.cancelled
+    );
 
-    const cooking = adminOrders.filter(
-        order => order.status === "조리 중"
-    ).length;
+    const count = status =>
+        validOrders.filter(
+            order => order.status === status
+        ).length;
 
-    const completed = adminOrders.filter(
-        order => order.status === "완료"
-    ).length;
+    el("totalOrders").textContent =
+        validOrders.length + "건";
 
-    document.getElementById("totalOrders").textContent =
-        adminOrders.length + "건";
+    el("totalOrders").previousElementSibling.textContent =
+        "오늘 주문 · 취소 제외";
 
-    document.getElementById("waitingOrders").textContent =
-        waiting + "건";
+    el("waitingOrders").textContent =
+        count("접수") + "건";
 
-    document.getElementById("cookingOrders").textContent =
-        cooking + "건";
+    el("cookingOrders").textContent =
+        count("조리 중") + "건";
 
-    document.getElementById("completedOrders").textContent =
-        completed + "건";
+    el("completedOrders").textContent =
+        count("완료") + "건";
 
-    document.getElementById("todaySales").textContent =
+    el("todaySales").textContent =
         formatPrice(sales.total_amount);
 
-    document.getElementById("todayQuantity").textContent =
+    el("todayQuantity").textContent =
         sales.total_quantity + "개";
+
+    let cancelInfo = el("cancelInfo");
+
+    if (!cancelInfo) {
+        cancelInfo = document.createElement("div");
+
+        cancelInfo.id = "cancelInfo";
+
+        cancelInfo.style.cssText = `
+            background:#fff1f2;
+            color:#be123c;
+            padding:13px 20px;
+            border-radius:12px;
+            margin-bottom:20px;
+            font-weight:700;
+            font-size:14px;
+        `;
+
+        document.querySelector(".dashboard")
+            .insertAdjacentElement("afterend", cancelInfo);
+    }
+
+    cancelInfo.textContent =
+        `오늘 취소된 주문 ${sales.cancelled_count}건`;
 }
 
 
 // =====================================
-// 주문 상태 구분
+// 상태 표시
 // =====================================
 
 function getStatusClass(status) {
@@ -294,16 +326,126 @@ function getStatusClass(status) {
     return "";
 }
 
+function getStatusBadge(order) {
+    if (order.cancelled) {
+        return `
+            <span class="badge"
+                  style="background:#fee2e2;color:#dc2626">
+                주문 취소
+            </span>
+        `;
+    }
+
+    return `
+        <span class="badge ${getStatusClass(order.status)}">
+            ${escapeHTML(order.status)}
+        </span>
+    `;
+}
+
 
 // =====================================
-// 주문 목록 출력
+// 주문 처리 버튼
+// =====================================
+
+function getOrderAction(order) {
+    const id = Number(order.id);
+
+    if (order.cancelled) {
+        return `
+            <div style="
+                width:100%;
+                padding:15px;
+                text-align:center;
+                background:#fee2e2;
+                color:#b91c1c;
+                border-radius:12px;
+            ">
+                <strong>주문 취소 완료</strong>
+
+                <p style="font-size:13px;margin-top:5px">
+                    ${escapeHTML(order.cancelled_by)} 취소
+                </p>
+
+                <p style="font-size:12px">
+                    ${escapeHTML(order.cancelled_at)}
+                </p>
+            </div>
+        `;
+    }
+
+    if (order.status === "접수") {
+        return `
+            <button class="cooking-btn"
+                    onclick="changeOrderStatus(
+                        ${id}, '조리 중', this
+                    )">
+                조리 시작
+            </button>
+
+            <button
+                style="background:#dc2626;color:white"
+                onclick="cancelAdminOrder(${id})">
+
+                주문 취소
+
+            </button>
+        `;
+    }
+
+    if (order.status === "조리 중") {
+        return `
+            <button class="complete-btn"
+                    onclick="changeOrderStatus(
+                        ${id}, '완료', this
+                    )">
+                조리 완료
+            </button>
+        `;
+    }
+
+    if (order.picked_up) {
+        return `
+            <div class="pickup-finished"
+                 style="width:100%">
+                ✓ 음식 전달 완료
+            </div>
+        `;
+    }
+
+    if (order.has_pickup) {
+        return `
+            <div style="width:100%">
+
+                <div class="completed-text">
+                    ✓ 조리 완료 · 수령 대기
+                </div>
+
+                <button class="pickup-btn"
+                        onclick="confirmPickup(${id})">
+                    🎫 수령표 확인
+                </button>
+
+            </div>
+        `;
+    }
+
+    return `
+        <div class="completed-text">
+            ✓ 조리 완료
+        </div>
+    `;
+}
+
+
+// =====================================
+// 통합 주문 목록
 // =====================================
 
 function renderOrders() {
-    const orderList = document.getElementById("orderList");
 
-    if (adminOrders.length === 0) {
-        orderList.innerHTML = `
+    if (!adminOrders.length) {
+        el("orderList").innerHTML = `
             <p class="empty-message">
                 오늘 접수된 주문이 없습니다.
             </p>
@@ -312,111 +454,113 @@ function renderOrders() {
         return;
     }
 
-    orderList.innerHTML = adminOrders.map(order => {
-        const statusClass = getStatusClass(order.status);
+    el("orderList").innerHTML =
+        adminOrders.map(order => {
 
-        const typeClass =
-            order.order_type === "모바일"
+            const items = order.items.map(item => `
+                <div class="cart-item">
+                    <span>
+                        ${escapeHTML(item.emoji)}
+                        ${escapeHTML(item.name)}
+                    </span>
+                    <strong>${item.quantity}개</strong>
+                </div>
+            `).join("");
+
+            const type = order.order_type === "모바일"
                 ? "mobile"
                 : "offline";
 
-        const items = order.items.map(item => `
-            <div class="cart-item">
-                <span>
-                    ${escapeHTML(item.emoji)}
-                    ${escapeHTML(item.name)}
-                </span>
+            const cardStyle = order.cancelled
+                ? "border-top:5px solid #dc2626;background:#fff8f8"
+                : "";
 
-                <strong>
-                    ${Number(item.quantity)}개
-                </strong>
-            </div>
-        `).join("");
+            return `
+                <div class="order-card ${
+                    getStatusClass(order.status)
+                }" style="${cardStyle}">
 
-        let actionButton = "";
-        let paymentGuide = "";
+                    <div class="order-card-header">
 
-        if (order.status === "접수") {
-            paymentGuide = `
-                <div class="payment-guide">
-                    💳 현장 결제 확인 후 조리를 시작해주세요.
+                        <h3>#${Number(order.id)}</h3>
+
+                        <span class="badge ${type}">
+                            ${escapeHTML(order.order_type)}
+                        </span>
+
+                        ${getStatusBadge(order)}
+
+                    </div>
+
+                    <div class="order-time">
+                        ${escapeHTML(order.created_at)}
+                    </div>
+
+                    <div class="order-items">
+                        ${items}
+                    </div>
+
+                    <div class="order-card-total">
+
+                        <span>
+                            ${order.cancelled
+                                ? "취소 금액"
+                                : "주문 금액"}
+                        </span>
+
+                        <strong style="${
+                            order.cancelled
+                                ? "color:#dc2626;text-decoration:line-through"
+                                : ""
+                        }">
+                            ${formatPrice(order.total_price)}
+                        </strong>
+
+                    </div>
+
+                    ${order.status === "접수"
+                        && !order.cancelled ? `
+                        <div class="payment-guide">
+                            📱 QR 결제 체험용 주문입니다.
+                        </div>
+                    ` : ""}
+
+                    <div class="order-actions">
+                        ${getOrderAction(order)}
+                    </div>
+
                 </div>
             `;
+        }).join("");
+}
 
-            actionButton = `
-                <button
-                    class="cooking-btn"
-                    onclick="changeOrderStatus(
-                        ${Number(order.id)},
-                        '조리 중',
-                        this
-                    )">
-                    조리 시작
-                </button>
-            `;
 
-        } else if (order.status === "조리 중") {
-            actionButton = `
-                <button
-                    class="complete-btn"
-                    onclick="changeOrderStatus(
-                        ${Number(order.id)},
-                        '완료',
-                        this
-                    )">
-                    조리 완료
-                </button>
-            `;
+// =====================================
+// 운영자 주문 취소
+// =====================================
 
-        } else {
-            actionButton = `
-                <div class="completed-text">
-                    ✓ 조리 완료
-                </div>
-            `;
-        }
+async function cancelAdminOrder(orderId) {
 
-        return `
-            <div class="order-card ${statusClass}">
+    if (!confirm(
+        `#${orderId} 주문을 취소하시겠습니까?\n\n` +
+        "취소한 주문은 복구할 수 없습니다.\n" +
+        "시연용 주문으로 실제 환불은 발생하지 않습니다."
+    )) return;
 
-                <div class="order-card-header">
+    try {
+        const result = await sendJSON(
+            `/api/admin/orders/${orderId}/cancel`,
+            "POST"
+        );
 
-                    <h3>#${Number(order.id)}</h3>
+        showToast(`#${orderId} ${result.message}`);
 
-                    <span class="badge ${typeClass}">
-                        ${escapeHTML(order.order_type)}
-                    </span>
+    } catch (error) {
+        alert(error.message);
 
-                    <span class="badge ${statusClass}">
-                        ${escapeHTML(order.status)}
-                    </span>
-
-                </div>
-
-                <div class="order-time">
-                    ${escapeHTML(order.created_at)}
-                </div>
-
-                <div class="order-items">
-                    ${items}
-                </div>
-
-                <div class="order-card-total">
-                    <span>주문 금액</span>
-                    <strong>
-                        ${formatPrice(order.total_price)}
-                    </strong>
-                </div>
-
-                ${paymentGuide}
-
-                <div class="order-actions">
-                    ${actionButton}
-                </div>
-
-            </div>
-        `;
-    }).join("");
+    } finally {
+        await refreshAll();
+    }
 }
 
 
@@ -425,176 +569,187 @@ function renderOrders() {
 // =====================================
 
 async function changeOrderStatus(orderId, status, button) {
+
     if (status === "조리 중") {
+
         if (!confirm(
-            "현장 결제 내역을 확인하셨나요?\n조리를 시작합니다."
-        )) {
-            return;
-        }
+            "주문을 확인하셨나요?\n" +
+            "조리를 시작하면 주문을 취소할 수 없습니다."
+        )) return;
     }
 
     button.disabled = true;
 
     try {
-        await apiRequest(
+        await sendJSON(
             `/api/admin/orders/${orderId}/status`,
-            {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    status: status
-                })
-            }
+            "PATCH",
+            { status }
         );
 
-        showToast(`#${orderId} 주문이 ${status} 상태로 변경되었습니다.`);
-
-        await loadAdminData();
+        showToast(`#${orderId} ${status}`);
 
     } catch (error) {
-        showToast(error.message);
-        button.disabled = false;
+        alert(error.message);
+
+    } finally {
+        await refreshAll();
     }
 }
 
 
 // =====================================
-// 탭 변경
+// 음식 수령 확인
+// =====================================
+
+async function confirmPickup(orderId) {
+
+    const input = prompt(
+        `주문번호 #${orderId}\n\n` +
+        "손님의 6자리 수령 확인코드를 입력해주세요."
+    );
+
+    if (input === null) return;
+
+    const code = input.trim();
+
+    if (!/^[0-9]{6}$/.test(code)) {
+        alert("6자리 숫자를 입력해주세요.");
+        return;
+    }
+
+    if (!confirm(
+        `#${orderId} 음식 전달을 완료하시겠습니까?`
+    )) return;
+
+    try {
+        const result = await sendJSON(
+            `/api/admin/orders/${orderId}/pickup`,
+            "POST",
+            { pickup_code: code }
+        );
+
+        alert("✅ " + result.message);
+
+    } catch (error) {
+        alert(error.message);
+
+    } finally {
+        await refreshAll();
+    }
+}
+
+
+// =====================================
+// 탭 전환
 // =====================================
 
 function showAdminTab(tab, button) {
+
     activeAdminTab = tab;
 
-    const sections = [
-        "orders",
-        "offline",
-        "menus",
-        "history",
-        "sales"
-    ];
+    ["orders", "offline", "menus", "history", "sales"]
+        .forEach(section => {
 
-    sections.forEach(section => {
-        document.getElementById(
-            section + "Section"
-        ).hidden = section !== tab;
-    });
+            el(section + "Section").hidden =
+                section !== tab;
+        });
 
-    document.querySelectorAll(".admin-tab").forEach(btn => {
-        btn.classList.remove("active");
-    });
+    document.querySelectorAll(".admin-tab")
+        .forEach(btn => {
+
+            btn.classList.remove("active");
+        });
 
     button.classList.add("active");
 
-    if (tab === "history") {
-        loadHistory();
-    } else if (tab === "sales") {
-        loadSales();
-    }
-
-    loadAdminData();
+    refreshAll();
 }
 
 
 // =====================================
-// 현장 주문 메뉴 출력
+// 현장 주문
 // =====================================
 
 function renderOfflineMenus() {
-    const menuList =
-        document.getElementById("offlineMenuList");
 
-    menuList.innerHTML = adminMenus.map(menu => {
-        const quantity = offlineCart[menu.id] || 0;
+    el("offlineMenuList").innerHTML =
+        adminMenus.map(menu => {
 
-        return `
-            <div class="menu-card ${
-                menu.sold_out ? "sold-out" : ""
-            }">
+            const id = Number(menu.id);
 
-                <div class="menu-icon">
-                    ${escapeHTML(menu.emoji)}
-                </div>
+            const quantity = offlineCart[id] || 0;
 
-                <div class="menu-info">
-                    <h3>${escapeHTML(menu.name)}</h3>
+            const disabled =
+                !storeOpen ||
+                !storeReady ||
+                offlineSubmitting;
 
-                    <p>
-                        ${escapeHTML(menu.description)}
-                    </p>
+            return `
+                <div class="menu-card ${
+                    menu.sold_out ? "sold-out" : ""
+                }">
 
-                    <strong class="menu-price">
-                        ${formatPrice(menu.price)}
-                    </strong>
-                </div>
-
-                ${menu.sold_out ? `
-                    <span class="sold-out-label">
-                        품절
-                    </span>
-                ` : `
-                    <div class="quantity-control">
-
-                        <button
-                            onclick="changeOfflineQuantity(
-                                ${Number(menu.id)}, -1
-                            )"
-                            ${quantity === 0 ||
-                              !storeOpen ||
-                              !storeReady ? "disabled" : ""}>
-                            −
-                        </button>
-
-                        <span>${quantity}</span>
-
-                        <button
-                            class="plus-btn"
-                            onclick="changeOfflineQuantity(
-                                ${Number(menu.id)}, 1
-                            )"
-                            ${!storeOpen ||
-                              !storeReady ? "disabled" : ""}>
-                            +
-                        </button>
-
+                    <div class="menu-icon">
+                        ${escapeHTML(menu.emoji)}
                     </div>
-                `}
 
-            </div>
-        `;
-    }).join("");
+                    <div class="menu-info">
+                        <h3>${escapeHTML(menu.name)}</h3>
+                        <p>${escapeHTML(menu.description)}</p>
+                        <strong class="menu-price">
+                            ${formatPrice(menu.price)}
+                        </strong>
+                    </div>
+
+                    ${menu.sold_out ? `
+                        <span class="sold-out-label">품절</span>
+                    ` : `
+                        <div class="quantity-control">
+
+                            <button
+                                onclick="changeOfflineQuantity(${id}, -1)"
+                                ${disabled || quantity === 0
+                                    ? "disabled" : ""}>
+                                −
+                            </button>
+
+                            <span>${quantity}</span>
+
+                            <button class="plus-btn"
+                                onclick="changeOfflineQuantity(${id}, 1)"
+                                ${disabled ? "disabled" : ""}>
+                                +
+                            </button>
+
+                        </div>
+                    `}
+
+                </div>
+            `;
+        }).join("");
 }
 
-
-// =====================================
-// 현장 주문 수량 변경
-// =====================================
-
 function changeOfflineQuantity(id, change) {
-    if (offlineSubmitting) return;
 
-    if (!storeOpen || !storeReady) {
-        showToast("현재 주문을 받을 수 없습니다.");
+    if (!storeOpen || !storeReady || offlineSubmitting) {
         return;
     }
 
     const menu = adminMenus.find(m => m.id === id);
 
-    if (!menu || menu.sold_out) {
-        showToast("품절 또는 판매 종료 메뉴입니다.");
-        return;
-    }
+    if (!menu || menu.sold_out) return;
 
     const quantity = (offlineCart[id] || 0) + change;
 
     if (quantity > 99) {
-        showToast("최대 99개까지 주문할 수 있습니다.");
+        showToast("최대 99개까지 주문 가능합니다.");
         return;
     }
 
     if (quantity <= 0) {
         delete offlineCart[id];
+
     } else {
         offlineCart[id] = quantity;
     }
@@ -603,91 +758,73 @@ function changeOfflineQuantity(id, change) {
     updateOfflineCart();
 }
 
-
-// =====================================
-// 현장 장바구니 계산
-// =====================================
-
 function updateOfflineCart() {
-    const cartList =
-        document.getElementById("offlineCartList");
 
-    let totalPrice = 0;
+    let total = 0;
     let html = "";
 
     adminMenus.forEach(menu => {
+
         const quantity = offlineCart[menu.id] || 0;
 
-        if (quantity > 0 && !menu.sold_out) {
-            const price = menu.price * quantity;
+        if (quantity && !menu.sold_out) {
 
-            totalPrice += price;
+            const amount = menu.price * quantity;
+
+            total += amount;
 
             html += `
                 <div class="cart-item">
                     <span>
-                        ${escapeHTML(menu.name)}
-                        × ${quantity}
+                        ${escapeHTML(menu.name)} × ${quantity}
                     </span>
-
-                    <strong>
-                        ${formatPrice(price)}
-                    </strong>
+                    <strong>${formatPrice(amount)}</strong>
                 </div>
             `;
         }
     });
 
-    cartList.innerHTML = html || `
+    el("offlineCartList").innerHTML = html || `
         <p class="empty-message">
             선택한 메뉴가 없습니다.
         </p>
     `;
 
-    document.getElementById("offlineTotalPrice").textContent =
-        formatPrice(totalPrice);
+    el("offlineTotalPrice").textContent =
+        formatPrice(total);
 
-    const button =
-        document.getElementById("offlineOrderBtn");
+    const button = el("offlineOrderBtn");
 
     button.disabled =
-        totalPrice === 0 ||
-        offlineSubmitting ||
+        !total ||
         !storeOpen ||
-        !storeReady;
+        !storeReady ||
+        offlineSubmitting;
 
-    if (!offlineSubmitting) {
-        button.textContent = !storeReady
+    button.textContent = offlineSubmitting
+        ? "등록 중..."
+        : !storeReady
             ? "연결 확인 중"
             : storeOpen
                 ? "현장 주문 등록"
                 : "영업 종료";
-    }
 }
 
-
-// =====================================
-// 현장 주문 등록
-// =====================================
-
 async function submitOfflineOrder() {
-    if (offlineSubmitting) return;
 
-    if (!storeOpen || !storeReady) {
-        showToast("현재 영업 상태를 확인해주세요.");
-        return;
-    }
+    if (
+        offlineSubmitting ||
+        !storeOpen ||
+        !storeReady
+    ) return;
 
     const items = Object.entries(offlineCart)
         .map(([id, quantity]) => ({
             menu_id: Number(id),
-            quantity: quantity
+            quantity
         }));
 
-    if (items.length === 0) {
-        showToast("메뉴를 선택해주세요.");
-        return;
-    }
+    if (!items.length) return;
 
     if (!confirm("현장 주문을 등록하시겠습니까?")) {
         return;
@@ -695,28 +832,21 @@ async function submitOfflineOrder() {
 
     offlineSubmitting = true;
 
-    const button =
-        document.getElementById("offlineOrderBtn");
-
-    button.disabled = true;
-    button.textContent = "등록 중...";
+    updateOfflineCart();
 
     try {
-        const data = await apiRequest("/api/admin/orders", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                items: items
-            })
-        });
+        const data = await sendJSON(
+            "/api/admin/orders",
+            "POST",
+            { items }
+        );
 
         alert(
-            "현장 주문 등록 완료!\n\n" +
+            "✅ 현장 주문 등록 완료\n\n" +
             `주문번호 #${data.order_id}\n` +
-            `주문 금액 ${formatPrice(data.total_price)}\n\n` +
-            "현장 결제를 확인해주세요."
+            `수령코드 ${data.pickup_code}\n` +
+            `주문금액 ${formatPrice(data.total_price)}\n\n` +
+            "창을 닫기 전에 손님에게 수령코드를 전달해주세요."
         );
 
         offlineCart = {};
@@ -727,193 +857,148 @@ async function submitOfflineOrder() {
         );
 
     } catch (error) {
-        alert(
-            error.message +
-            "\n재등록 전에 주문 목록을 확인해주세요."
-        );
+        alert(error.message + "\n재등록 전 주문 목록을 확인해주세요.");
 
     } finally {
         offlineSubmitting = false;
 
         await loadAdminData();
-
-        updateOfflineCart();
     }
 }
 
 
 // =====================================
-// 메뉴 관리 화면
+// 메뉴 관리
 // =====================================
 
 function renderAdminMenus() {
-    const menuList =
-        document.getElementById("adminMenuList");
 
-    document.getElementById("adminMenuCount").textContent =
+    el("adminMenuCount").textContent =
         `등록 메뉴 ${adminMenus.length} / 5`;
 
-    document.getElementById("addMenuBtn").disabled =
+    el("addMenuBtn").disabled =
         adminMenus.length >= 5;
 
-    menuList.innerHTML = adminMenus.map(menu => `
-        <div class="admin-menu-item">
+    el("adminMenuList").innerHTML =
+        adminMenus.map(menu => `
 
-            <div class="menu-icon">
-                ${escapeHTML(menu.emoji)}
-            </div>
+            <div class="admin-menu-item">
 
-            <div class="menu-info">
+                <div class="menu-icon">
+                    ${escapeHTML(menu.emoji)}
+                </div>
 
-                <h3>${escapeHTML(menu.name)}</h3>
+                <div class="menu-info">
+                    <h3>${escapeHTML(menu.name)}</h3>
+                    <p>${escapeHTML(menu.description)}</p>
+                    <strong class="menu-price">
+                        ${formatPrice(menu.price)}
+                    </strong>
+                </div>
 
-                <p>${escapeHTML(menu.description)}</p>
+                <span class="badge ${
+                    menu.sold_out ? "waiting" : "complete"
+                }">
+                    ${menu.sold_out ? "품절" : "판매 중"}
+                </span>
 
-                <strong class="menu-price">
-                    ${formatPrice(menu.price)}
-                </strong>
-
-            </div>
-
-            <span class="badge ${
-                menu.sold_out ? "waiting" : "complete"
-            }">
-                ${menu.sold_out ? "품절" : "판매 중"}
-            </span>
-
-            <button
-                class="${
-                    menu.sold_out
-                        ? "available-btn"
-                        : "soldout-btn"
+                <button class="${
+                    menu.sold_out ? "available-btn" : "soldout-btn"
                 }"
-                onclick="toggleSoldOut(
-                    ${Number(menu.id)},
-                    ${!menu.sold_out},
-                    this
-                )">
+                    onclick="toggleSoldOut(
+                        ${Number(menu.id)},
+                        ${!menu.sold_out},
+                        this
+                    )">
 
-                ${menu.sold_out ? "품절 해제" : "품절 처리"}
+                    ${menu.sold_out ? "품절 해제" : "품절 처리"}
 
-            </button>
+                </button>
 
-            <button
-                class="delete-menu-btn"
-                onclick="deleteMenu(${Number(menu.id)}, this)"
-                ${adminMenus.length <= 3 ? "disabled" : ""}>
+                <button class="delete-menu-btn"
+                        onclick="deleteMenu(${Number(menu.id)}, this)"
+                        ${adminMenus.length <= 3
+                            ? "disabled" : ""}>
+                    삭제
+                </button>
 
-                삭제
-
-            </button>
-
-        </div>
-    `).join("");
+            </div>
+        `).join("");
 }
 
+async function toggleSoldOut(id, soldOut, button) {
 
-// =====================================
-// 품절 설정 및 해제
-// =====================================
-
-async function toggleSoldOut(menuId, soldOut, button) {
-    const menu = adminMenus.find(m => m.id === menuId);
+    const menu = adminMenus.find(m => m.id === id);
 
     if (!menu) return;
 
     const action = soldOut ? "품절 처리" : "품절 해제";
 
-    if (!confirm(`${menu.name} 메뉴를 ${action}하시겠습니까?`)) {
+    if (!confirm(`${menu.name} ${action}하시겠습니까?`)) {
         return;
     }
 
     button.disabled = true;
 
     try {
-        await apiRequest(
-            `/api/admin/menus/${menuId}/sold-out`,
-            {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    sold_out: soldOut
-                })
-            }
+        await sendJSON(
+            `/api/admin/menus/${id}/sold-out`,
+            "PATCH",
+            { sold_out: soldOut }
         );
 
         showToast(`${menu.name} ${action} 완료`);
 
-        await loadAdminData();
-
     } catch (error) {
-        showToast(error.message);
-        button.disabled = false;
+        alert(error.message);
+
+    } finally {
+        await loadAdminData();
     }
 }
 
-
-// =====================================
-// 메뉴 추가 팝업
-// =====================================
-
 function openMenuModal() {
+
     if (adminMenus.length >= 5) {
-        showToast("최대 5개까지 등록할 수 있습니다.");
+        showToast("메뉴는 최대 5개입니다.");
         return;
     }
 
-    document.getElementById("menuForm").reset();
+    el("menuForm").reset();
 
-    document.getElementById("menuModal").showModal();
+    el("menuModal").showModal();
 }
 
 function closeMenuModal() {
-    document.getElementById("menuModal").close();
+    el("menuModal").close();
 }
 
-
-// =====================================
-// 메뉴 등록
-// =====================================
-
 async function addMenu(event) {
+
     event.preventDefault();
 
-    const name =
-        document.getElementById("menuName").value.trim();
+    const button = el("saveMenuBtn");
 
-    const price =
-        Number(document.getElementById("menuPrice").value);
+    if (button.disabled) return;
 
-    const description =
-        document.getElementById("menuDescription").value.trim();
-
-    const emoji =
-        document.getElementById("menuEmoji").value;
+    const name = el("menuName").value.trim();
+    const price = Number(el("menuPrice").value);
+    const description = el("menuDescription").value.trim();
+    const emoji = el("menuEmoji").value;
 
     if (!name || !Number.isInteger(price) || price <= 0) {
         alert("메뉴명과 가격을 확인해주세요.");
         return;
     }
 
-    const button = document.getElementById("saveMenuBtn");
-
     button.disabled = true;
 
     try {
-        const result = await apiRequest("/api/admin/menus", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                name,
-                price,
-                description,
-                emoji
-            })
-        });
+        const result = await sendJSON(
+            "/api/admin/menus",
+            "POST",
+            { name, price, description, emoji }
+        );
 
         closeMenuModal();
 
@@ -929,13 +1014,9 @@ async function addMenu(event) {
     }
 }
 
+async function deleteMenu(id, button) {
 
-// =====================================
-// 메뉴 삭제
-// =====================================
-
-async function deleteMenu(menuId, button) {
-    const menu = adminMenus.find(m => m.id === menuId);
+    const menu = adminMenus.find(m => m.id === id);
 
     if (!menu) return;
 
@@ -946,41 +1027,37 @@ async function deleteMenu(menuId, button) {
 
     if (!confirm(
         `${menu.name} 메뉴를 삭제하시겠습니까?\n` +
-        "기존 주문 내역은 유지됩니다."
-    )) {
-        return;
-    }
+        "기존 주문 기록은 유지됩니다."
+    )) return;
 
     button.disabled = true;
 
     try {
         const result = await apiRequest(
-            `/api/admin/menus/${menuId}`,
-            {
-                method: "DELETE"
-            }
+            `/api/admin/menus/${id}`,
+            { method: "DELETE" }
         );
 
-        delete offlineCart[menuId];
+        delete offlineCart[id];
 
         showToast(result.message);
 
-        await loadAdminData();
-
     } catch (error) {
-        showToast(error.message);
-        button.disabled = false;
+        alert(error.message);
+
+    } finally {
+        await loadAdminData();
     }
 }
 
 
 // =====================================
-// 주문 내역 조회
+// 날짜별 주문 조회
 // =====================================
 
 async function loadHistory() {
-    const date =
-        document.getElementById("historyDate").value;
+
+    const date = el("historyDate").value;
 
     if (!date) return;
 
@@ -993,26 +1070,26 @@ async function loadHistory() {
 
         if (version !== historyVersion) return;
 
-        const totalPrice = orders.reduce(
-            (sum, order) =>
-                sum + Number(order.total_price),
+        const valid = orders.filter(
+            order => !order.cancelled
+        );
+
+        const total = valid.reduce(
+            (sum, order) => sum + Number(order.total_price),
             0
         );
 
-        document.getElementById("historyCount").textContent =
-            orders.length + "건";
+        el("historyCount").textContent =
+            `${orders.length}건 (취소 ${orders.length - valid.length}건)`;
 
-        document.getElementById("historyTotal").textContent =
-            formatPrice(totalPrice);
+        el("historyTotal").textContent =
+            formatPrice(total);
 
-        const table =
-            document.getElementById("historyTable");
-
-        if (orders.length === 0) {
-            table.innerHTML = `
+        if (!orders.length) {
+            el("historyTable").innerHTML = `
                 <tr>
                     <td colspan="6">
-                        해당 날짜의 주문 내역이 없습니다.
+                        해당 날짜의 주문이 없습니다.
                     </td>
                 </tr>
             `;
@@ -1020,43 +1097,90 @@ async function loadHistory() {
             return;
         }
 
-        table.innerHTML = orders.map(order => {
-            const items = order.items.map(item =>
-                `${escapeHTML(item.name)} × ${item.quantity}`
-            ).join("<br>");
+        el("historyTable").innerHTML =
+            orders.map(order => {
 
-            return `
-                <tr>
-                    <td>#${Number(order.id)}</td>
+                const items = order.items.map(item =>
+                    `${escapeHTML(item.name)} × ${item.quantity}`
+                ).join("<br>");
 
-                    <td>${escapeHTML(order.created_at)}</td>
+                let extra = "";
 
-                    <td>
-                        <span class="badge ${
-                            order.order_type === "모바일"
-                                ? "mobile"
-                                : "offline"
+                if (order.cancelled) {
+
+                    extra = `
+                        <div style="
+                            color:#dc2626;
+                            margin-top:5px;
+                            font-size:12px;
+                        ">
+                            ${escapeHTML(order.cancelled_by)} 취소
+                            <br>
+                            ${escapeHTML(order.cancelled_at)}
+                        </div>
+                    `;
+
+                } else if (order.picked_up) {
+
+                    extra = `
+                        <div style="color:#15803d">
+                            수령 완료
+                        </div>
+                    `;
+
+                } else if (
+                    order.has_pickup &&
+                    order.status === "완료"
+                ) {
+
+                    extra = `
+                        <button class="primary-btn"
+                                style="padding:7px 10px"
+                                onclick="confirmPickup(${order.id})">
+                            수령 확인
+                        </button>
+                    `;
+
+                } else if (order.status === "접수") {
+                    extra = `
+                        <div class="order-actions">
+                            ${getOrderAction(order)}
+                        </div>
+                    `;
+
+                } else if (order.status === "조리 중") {
+                    extra = `
+                        <div class="order-actions">
+                            ${getOrderAction(order)}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <tr>
+                        <td>#${Number(order.id)}</td>
+
+                        <td>${escapeHTML(order.created_at)}</td>
+
+                        <td>${escapeHTML(order.order_type)}</td>
+
+                        <td>${items}</td>
+
+                        <td style="${
+                            order.cancelled
+                                ? "text-decoration:line-through;color:#dc2626"
+                                : ""
                         }">
-                            ${escapeHTML(order.order_type)}
-                        </span>
-                    </td>
+                            ${formatPrice(order.total_price)}
+                        </td>
 
-                    <td>${items}</td>
-
-                    <td>
-                        ${formatPrice(order.total_price)}
-                    </td>
-
-                    <td>
-                        <span class="badge ${
-                            getStatusClass(order.status)
-                        }">
-                            ${escapeHTML(order.status)}
-                        </span>
-                    </td>
-                </tr>
-            `;
-        }).join("");
+                        <td>
+                            ${getStatusBadge(order)}
+                            ${extra}
+                        </td>
+                    </tr>
+                `;
+            }).join("");
 
     } catch (error) {
         showToast(error.message);
@@ -1065,12 +1189,12 @@ async function loadHistory() {
 
 
 // =====================================
-// 판매량 분석
+// 판매 분석
 // =====================================
 
 async function loadSales() {
-    const date =
-        document.getElementById("salesDate").value;
+
+    const date = el("salesDate").value;
 
     if (!date) return;
 
@@ -1083,22 +1207,20 @@ async function loadSales() {
 
         if (version !== salesVersion) return;
 
-        document.getElementById("salesOrderCount").textContent =
+        el("salesOrderCount").textContent =
             data.completed_count + "건";
 
-        document.getElementById("salesQuantity").textContent =
+        el("salesQuantity").textContent =
             data.total_quantity + "개";
 
-        document.getElementById("salesAmount").textContent =
+        el("salesAmount").textContent =
             formatPrice(data.total_amount);
 
-        const chart =
-            document.getElementById("salesChart");
+        const chart = el("salesChart");
 
-        const table =
-            document.getElementById("salesTable");
+        const table = el("salesTable");
 
-        if (data.sales.length === 0) {
+        if (!data.sales.length) {
             chart.innerHTML = `
                 <p class="empty-message">
                     판매 내역이 없습니다.
@@ -1116,13 +1238,13 @@ async function loadSales() {
             return;
         }
 
-        const maxQuantity = Math.max(
+        const max = Math.max(
             ...data.sales.map(item => item.quantity)
         );
 
         chart.innerHTML = data.sales.map(item => {
-            const percent =
-                (item.quantity / maxQuantity) * 100;
+
+            const percent = item.quantity / max * 100;
 
             return `
                 <div class="sales-chart-row">
@@ -1132,7 +1254,6 @@ async function loadSales() {
                             ${escapeHTML(item.emoji)}
                             ${escapeHTML(item.name)}
                         </span>
-
                         <strong>${item.quantity}개</strong>
                     </div>
 
@@ -1151,14 +1272,11 @@ async function loadSales() {
         table.innerHTML = data.sales.map((item, index) => `
             <tr>
                 <td>${index + 1}위</td>
-
                 <td>
                     ${escapeHTML(item.emoji)}
                     ${escapeHTML(item.name)}
                 </td>
-
                 <td>${item.quantity}개</td>
-
                 <td>${formatPrice(item.amount)}</td>
             </tr>
         `).join("");
@@ -1170,37 +1288,30 @@ async function loadSales() {
 
 
 // =====================================
-// 최초 실행 및 자동 갱신
+// 초기 실행
 // =====================================
 
 document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("historyDate").value =
-        getToday();
 
-    document.getElementById("salesDate").value =
-        getToday();
+    el("historyDate").value = getToday();
+    el("salesDate").value = getToday();
 
-    document.getElementById("menuForm")
-        .addEventListener("submit", addMenu);
+    el("menuForm").addEventListener("submit", addMenu);
 
     updateClock();
-
     loadAdminData();
 
     setInterval(updateClock, 1000);
 
     setInterval(() => {
-        if (document.hidden) return;
-
-        loadAdminData();
-
-        if (activeAdminTab === "history") {
-            loadHistory();
+        if (!document.hidden) {
+            refreshAll();
         }
-
-        if (activeAdminTab === "sales") {
-            loadSales();
-        }
-
     }, 5000);
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+            refreshAll();
+        }
+    });
 });
